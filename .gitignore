@@ -1,0 +1,32 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+Backend/.env
+
+# Python environments, caches, and generated output
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/uploads/
+
+# Flutter/Dart generated output
+Frontend/boardmap_project/.dart_tool/
+Frontend/boardmap_project/build/
+Frontend/boardmap_project/.flutter-plugins
+Frontend/boardmap_project/.flutter-plugins-dependencies
+Frontend/boardmap_project/.packages
+Frontend/boardmap_project/ios/Flutter/ephemeral/
+Frontend/boardmap_project/macos/Flutter/ephemeral/
+Frontend/boardmap_project/windows/flutter/ephemeral/
+
+# Local editor/OS files
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Private attachments and test artifacts
+private_reports/
+*.sql.bak
