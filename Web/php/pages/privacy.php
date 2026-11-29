@@ -25,6 +25,9 @@ page_start('Privacy Notice', ['body_class' => 'page-privacy']);
           <tr><td>Three security questions and answers</td><td>To verify you if you forget your password. Answers are stored only as one-way hashes.</td></tr>
           <tr><td>Contact number</td><td>So boarding-house owners and renters can reach each other. Stored encrypted (AES-256).</td></tr>
           <tr><td>Account type</td><td>To show boarding houses that fit your needs.</td></tr>
+          <tr><td>Valid ID expiration date</td><td>To confirm you hold a valid, unexpired ID if a dispute or scam has to be resolved. We keep only the date, never the ID number or a picture of it.</td></tr>
+          <tr><td>School, workplace or business</td><td>So boarding-house owners know who is asking for a room.</td></tr>
+          <tr><td>Boarding house listings (owners only): name, address, price, rooms, amenities, rules, contact number and email, photos</td><td>So renters can find and contact your boarding house. Shown only to signed-in members, and only after an administrator approves it. You can edit, hide or delete it at any time.</td></tr>
           <tr><td>Security records: IP address, browser/device, time of each sign-in event</td><td>To detect and stop attacks on your account and to alert you.</td></tr>
         </tbody>
       </table>

@@ -52,6 +52,8 @@ $in = [
     'password_confirm' => ask('Re-enter Password', true),
     'contact_number' => ask('Contact Number (09xxxxxxxxx)'),
     'account_type' => 'Boarding House Owner',
+    'id_expiry_date' => ask('Valid ID Expiration Date (YYYY-MM-DD)'),
+    'affiliation' => ask('School / Workplace / Business'),
     'privacy_consent' => '1',
 ];
 echo "Security questions (choose 3 different numbers):\n";
@@ -78,12 +80,13 @@ $hash = password_hash($clean['password'], PASSWORD_ARGON2ID);
 $pdo->prepare(
     'INSERT INTO users (id_number, first_name, middle_name, family_name, name_extension, birthdate, age, street, barangay, city,
         province, country, zip_code, email, username, password_hash, role, contact_number_enc, account_type,
-        privacy_consent_at, created_at)
-     VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'admin\', ?, ?, ?, ?)'
+        id_expiry_date, affiliation, privacy_consent_at, created_at)
+     VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'admin\', ?, ?, ?, ?, ?, ?)'
 )->execute([
     $clean['id_number'], $clean['first_name'], $clean['middle_name'] ?: null, $clean['family_name'], $clean['birthdate'], $clean['age'],
     $clean['street'], $clean['barangay'], $clean['city'], $clean['province'], $clean['country'], $clean['zip_code'],
-    $clean['email'], $clean['username'], $hash, encrypt_field($clean['contact_number']), $clean['account_type'], now_sql(), now_sql(),
+    $clean['email'], $clean['username'], $hash, encrypt_field($clean['contact_number']), $clean['account_type'],
+    $clean['id_expiry_date'], $clean['affiliation'], now_sql(), now_sql(),
 ]);
 $answer = $pdo->prepare('INSERT INTO auth_answers (user_id, question_no, answer_hash) VALUES (?, ?, ?)');
 foreach ($clean['answers'] as $entry) {

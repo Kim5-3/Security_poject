@@ -44,8 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare(
                 'INSERT INTO users (id_number, first_name, middle_name, family_name, name_extension, birthdate, age,
                     street, barangay, city, province, country, zip_code, email, username, password_hash, role,
-                    contact_number_enc, account_type, privacy_consent_at, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'user\', ?, ?, ?, ?)'
+                    contact_number_enc, account_type, id_expiry_date, affiliation, privacy_consent_at, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'user\', ?, ?, ?, ?, ?, ?)'
             )->execute([
                 $clean['id_number'], $clean['first_name'], $clean['middle_name'] ?: null, $clean['family_name'],
                 $clean['name_extension'], $clean['birthdate'], $clean['age'],
@@ -53,6 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $clean['email'], $clean['username'], $passwordHash,
                 encrypt_field($clean['contact_number']),               // protection 13: AES-256-GCM
                 $clean['account_type'],
+                $clean['id_expiry_date'],
+                $clean['affiliation'],
                 now_sql(),                                              // privacy consent date and time
                 now_sql(),
             ]);
@@ -235,6 +237,16 @@ page_start('Create your account', ['nav' => 'register', 'brand_icon' => '/images
                   <?php endforeach; ?>
                 </select>
                 <?= field_error('account_type', $errors) ?>
+              </div>
+              <div class="field ico ico-calendar col-3">
+                <?= field_label('id_expiry_date', 'Valid ID Expiration Date', true) ?>
+                <input id="id_expiry_date" name="id_expiry_date" type="date" min="<?= e(date('Y-m-d')) ?>" max="<?= e(date('Y-m-d', strtotime('+' . ID_EXPIRY_MAX_YEARS . ' years'))) ?>" value="<?= e($o('id_expiry_date')) ?>"<?= field_state('id_expiry_date', $errors) ?>>
+                <?= field_error('id_expiry_date', $errors) ?>
+              </div>
+              <div class="field ico ico-city col-3">
+                <?= field_label('affiliation', 'School / Workplace / Business', true) ?>
+                <input id="affiliation" name="affiliation" type="text" maxlength="<?= AFFILIATION_MAX ?>" autocomplete="organization" placeholder="e.g. CSU Cabadbaran or Villa Rosa Boarding" value="<?= e($o('affiliation')) ?>"<?= field_state('affiliation', $errors) ?>>
+                <?= field_error('affiliation', $errors) ?>
               </div>
             </div>
           </fieldset>

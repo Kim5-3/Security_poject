@@ -15,6 +15,8 @@ const NAME_EXTENSION_OTHER = ['I', 'II', 'III', 'IV', 'IX', 'X'];  // allowed wh
 
 // ---- System fields (BoardMap-specific, handout 4.2) ----
 const ACCOUNT_TYPES = ['Renter', 'Boarding House Owner'];
+const ID_EXPIRY_MAX_YEARS = 15;   // Valid ID Expiration Date may be at most this far ahead
+const AFFILIATION_MAX = 100;      // School / Workplace / Business length
 const COUNTRY_OPTIONS = ['Philippines', 'United States', 'Canada', 'United Kingdom', 'Australia', 'Japan', 'South Korea', 'Singapore', 'Malaysia', 'Thailand', 'Vietnam', 'Indonesia', 'United Arab Emirates', 'Saudi Arabia', 'Qatar', 'Hong Kong'];
 
 /**
@@ -330,6 +332,28 @@ function validate_registration(array $in): array
     $clean['account_type'] = $v('account_type');
     if (!in_array($clean['account_type'], ACCOUNT_TYPES, true)) {
         $errors['account_type'] = 'Please select a valid account type.';
+    }
+    // Valid ID Expiration Date (date): a real date, not expired, at most ID_EXPIRY_MAX_YEARS ahead.
+    $clean['id_expiry_date'] = $v('id_expiry_date');
+    $exp = DateTimeImmutable::createFromFormat('!Y-m-d', $clean['id_expiry_date']);
+    $today = new DateTimeImmutable('today');
+    if ($clean['id_expiry_date'] === '') {
+        $errors['id_expiry_date'] = 'Valid ID Expiration Date is required.';
+    } elseif (!$exp || $exp->format('Y-m-d') !== $clean['id_expiry_date']) {
+        $errors['id_expiry_date'] = 'Please enter a valid date for the Valid ID Expiration Date.';
+    } elseif ($exp < $today) {
+        $errors['id_expiry_date'] = 'Your valid ID is already expired. Please use an ID that has not expired.';
+    } elseif ($exp > $today->modify('+' . ID_EXPIRY_MAX_YEARS . ' years')) {
+        $errors['id_expiry_date'] = 'Valid ID Expiration Date cannot be more than ' . ID_EXPIRY_MAX_YEARS . ' years from today.';
+    }
+    // School / Workplace / Business (free text)
+    $clean['affiliation'] = preg_replace('/\s+/', ' ', $v('affiliation'));
+    if ($clean['affiliation'] === '') {
+        $errors['affiliation'] = 'School / Workplace / Business is required.';
+    } elseif (mb_strlen($clean['affiliation']) < 2 || mb_strlen($clean['affiliation']) > AFFILIATION_MAX) {
+        $errors['affiliation'] = 'School / Workplace / Business must be 2 to ' . AFFILIATION_MAX . ' characters.';
+    } elseif (!preg_match("/^[\\p{L}\\p{N} .,'&()\\/-]+$/u", $clean['affiliation']) || !preg_match('/\\p{L}/u', $clean['affiliation'])) {
+        $errors['affiliation'] = 'School / Workplace / Business may only use letters, numbers, spaces and . , \' & ( ) / -';
     }
     // Privacy consent (4.3)
     if (($in['privacy_consent'] ?? '') !== '1') {

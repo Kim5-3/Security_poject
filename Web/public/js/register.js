@@ -113,6 +113,22 @@
     },
     username: usernameError,
     contact_number: function (v) { return v === '' ? 'Contact Number is required.' : (/^09\d{9}$/.test(v) ? '' : 'Contact number must be 11 digits and start with 09.'); },
+    id_expiry_date: function (v) {
+      if (v === '') return 'Valid ID Expiration Date is required.';
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+      var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+      if (!d || d.getMonth() !== +m[2] - 1) return 'Please enter a valid date for the Valid ID Expiration Date.';
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      if (d < today) return 'Your valid ID is already expired. Please use an ID that has not expired.';
+      var max = new Date(today); max.setFullYear(max.getFullYear() + 15);
+      return d > max ? 'Valid ID Expiration Date cannot be more than 15 years from today.' : '';
+    },
+    affiliation: function (v) {
+      v = v.replace(/\s+/g, ' ').trim();
+      if (v === '') return 'School / Workplace / Business is required.';
+      if (v.length < 2 || v.length > 100) return 'School / Workplace / Business must be 2 to 100 characters.';
+      return /^[\p{L}\p{N} .,'&()\/-]+$/u.test(v) && /\p{L}/u.test(v) ? '' : "School / Workplace / Business may only use letters, numbers, spaces and . , ' & ( ) / -";
+    },
     answer_1: answerError, answer_2: answerError, answer_3: answerError,
     birthdate: function (v) {
       if (v === '') return 'Birthdate is required.';
