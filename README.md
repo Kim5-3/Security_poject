@@ -1,6 +1,6 @@
 # BoardMap Security
 
-This is the IT 107 Information Assurance and Security 1 Final Laboratory Project (Caraga State University). It is a secure registration, authentication and monitoring system for BoardMap accounts, built with PHP, MySQL, HTML, CSS and JavaScript.
+This is the IT 107 Information Assurance and Security 1 Final Laboratory Project (Caraga State University). It is a secure registration, authentication and monitoring system for BoardMap accounts, built with PHP, MySQL, HTML, CSS and JavaScript. On top of it runs a simple boarding house listing and approval system: renters browse approved boarding houses, owners submit and manage their own listings, and administrators approve or reject them.
 
 - Application: [`Web/`](Web/README.md). The web root is `Web/public`.
 - Documentation:

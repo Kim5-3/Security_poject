@@ -39,8 +39,10 @@ Web/
 **1. Start MariaDB.** It listens on loopback port 3307 only. In PowerShell:
 
 ```
-Start-Process -WindowStyle Hidden -FilePath 'C:\xampp\mysql\bin\mysqld.exe' -ArgumentList '--defaults-file=C:\Users\MyPc\Documents\BoardMap-Security\Web\.local_mysql\my.ini'
+Start-Process -WindowStyle Hidden -FilePath 'C:\xampp\mysql\bin\mysqld.exe' -ArgumentList '--defaults-file=C:\Users\MyPc\Documents\BoardMap-Security\Web\.local_mysql\my.ini' -RedirectStandardError 'C:\Users\MyPc\Documents\BoardMap-Security\Web\storage\logs\mysqld-stderr.log' -RedirectStandardOutput 'C:\Users\MyPc\Documents\BoardMap-Security\Web\storage\logs\mysqld-stdout.log'
 ```
+
+Always start it with the two `-Redirect...` options. Started hidden without them, MariaDB has no valid error output, and on 29 November 2026 a crash report was written into the system table files and damaged them (repaired; see `docs/TEST_REPORT.md`).
 
 **2. Start PHP.** Run this from the `Web` folder:
 
@@ -100,7 +102,27 @@ The application uses the **new** database `boardmap_security_v2`, created from `
 - The old database `boardmap_security` (2 users, 18 log rows) was **not changed**. It stays as an archive.
 - A full dump of the old database was taken first: `storage/backups/boardmap_security_before_redesign_20261127.sql`.
 
-The application account `boardmap_app` has **no DELETE** permission anywhere, and only SELECT/INSERT on `activity_log` and `security_flags`.
+The application account `boardmap_app` has DELETE only on the two listing tables (an owner may delete their own listing; PHP checks the owner). Everywhere else it has no DELETE, and only SELECT/INSERT on `activity_log` and `security_flags`.
+
+### Boarding house listings (migration 001)
+
+The listing feature adds two tables, `boarding_houses` and `boarding_house_photos`. On an existing database apply `database/migrations/001_boarding_house_listings.sql` (instructions at the top of the file): back up, run the file, then run the two GRANT lines. It only creates tables; nothing existing is changed. `database/schema.sql` and `database/grants.sql` already include them for a fresh install.
+
+Uploaded photos are stored in `storage/uploads/listings/` (outside the web root, not in Git) and are served only through `/photo`.
+
+### Migration 002 - two more system fields
+
+`database/migrations/002_registration_system_fields.sql` adds `id_expiry_date` (Valid ID Expiration Date) and `affiliation` (School / Workplace / Business) to `users`. Both are required for new registrations; accounts made earlier show "Not provided" on My Profile. Back up first; no new grant is needed.
+
+### Pages by role
+
+| Role | Pages |
+|---|---|
+| Renter | `/account` (dashboard with search), `/listings` (browse, search, price and availability filters), `/listings/view?id=`, `/profile` |
+| Boarding House Owner | `/account` (4 figures + rejected listings), `/owner/listings`, `/owner/listings/new`, `/owner/listings/edit?id=`, `/profile` |
+| Administrator | `/admin` (6 figures), `/admin/approvals`, `/admin/listings`, `/admin/users` (view only), `/admin/dashboard` (Security Monitoring, handout section 13) |
+
+The role is read from the database row of the signed-in user (`role = 'admin'`, otherwise `account_type`), never from a form. Listing states: pending -> approved / rejected; approved <-> unavailable (owner); any significant edit of an approved listing -> pending again.
 
 To recreate the database on another machine (run as root):
 

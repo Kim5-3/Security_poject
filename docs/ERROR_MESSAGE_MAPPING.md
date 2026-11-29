@@ -74,6 +74,13 @@ Every validation rule, core and system, with its exact message.
 |---|---|---|---|---|
 | Contact Number | Formatted number, **encrypted** | Required | 11 digits, starts with 09 | Contact Number is required. / Contact number must be 11 digits and start with 09. |
 | Account Type | Dropdown | Required | Renter or Boarding House Owner; any other value is rejected by the server | Please select a valid account type. |
+| Valid ID Expiration Date | Date | Required | empty | Valid ID Expiration Date is required. |
+| | | | not a real date (e.g. 2030-02-31) | Please enter a valid date for the Valid ID Expiration Date. |
+| | | | before today (expired) | Your valid ID is already expired. Please use an ID that has not expired. |
+| | | | more than 15 years from today | Valid ID Expiration Date cannot be more than 15 years from today. |
+| School / Workplace / Business | Free text | Required | empty | School / Workplace / Business is required. |
+| | | | shorter than 2 or longer than 100 characters | School / Workplace / Business must be 2 to 100 characters. |
+| | | | other characters, or no letter at all | School / Workplace / Business may only use letters, numbers, spaces and . , ' & ( ) / - |
 
 ## Log-in, OTP and recovery messages
 
@@ -94,10 +101,10 @@ Every validation rule, core and system, with its exact message.
 | Forgot Password: wrong answer (real or unknown user) | The answer is incorrect. |
 | Change Password: mismatch | Mismatch Password. |
 | Change Password: one of the last 3 passwords | You cannot reuse a recent password. |
-| Change Password: success | Successfully Change Password. |
-| Change Password opened without verification | Please complete Forgot Password first. … |
+| Change Password: success | Successfully Change Password. (shown as a notice that fades out after 5 seconds or closes with ×) |
+| Change Password opened without verification | No message: the page does not open and the browser is sent to Forgot Password. |
 | Normal user opens the dashboard | Access denied. This page is only for administrators. |
-| Idle timeout | You were logged out after 15 minutes of inactivity. |
+| Idle timeout | No message after the fact: the 1-minute warning below is the notice, then the browser is sent to Log-in. |
 | Idle warning (1 minute before) | Are you still there? For your security you will be logged out in N seconds. |
 | Log-in after a failure (not locked) | N attempts left before a 15/30/60-second lock. |
 | Log-in, failures from this network | Network limit: N of 10 attempts left before a 10-minute block. |
@@ -106,3 +113,46 @@ Every validation rule, core and system, with its exact message.
 | Countdown finished | You can try again now. N attempts left before a N-second lock. |
 | Username check used too often (more than 30 in 5 minutes from one IP) | Too many checks. Please wait N seconds; the form will still check your username when you submit. |
 | Missing or invalid CSRF token | Your security token was missing or expired. Please go back, reload the page and try again. |
+
+## Boarding house listing form (owners)
+
+| Field | Rule | Exact message |
+|---|---|---|
+| Boarding House Name | required | Boarding house name is required. |
+| | 3-80 characters | Boarding house name must be 3 to 80 characters. |
+| | letters, numbers, spaces and . , ' & ( ) # - | Boarding house name may only use letters, numbers, spaces and . , ' & ( ) # - |
+| Complete Address | required | Complete address is required. |
+| | 10-200 characters | Complete address must be 10 to 200 characters (street, barangay, city). |
+| | letters, numbers, spaces and . , ' # / ( ) - | Complete address may only use letters, numbers, spaces and . , ' # / ( ) - |
+| Monthly Rental Price | required | Monthly rental price is required. |
+| | whole number 500-50,000 | Monthly rental price must be a whole number from 500 to 50,000 pesos. |
+| Short Description | required | Short description is required. |
+| | 20-500 characters | Short description must be 20 to 500 characters. |
+| Number of Rooms | required | Number of rooms is required. |
+| | whole number 1-200 | Number of rooms must be a whole number from 1 to 200. |
+| Available Rooms | required | Available rooms is required (enter 0 if full). |
+| | whole number | Available rooms must be a whole number. |
+| | not more than Number of Rooms | Available rooms cannot be more than the number of rooms. |
+| Amenities | at least one | Choose at least one amenity. |
+| | only from the list | Please choose amenities from the list only. |
+| House Rules | required | House rules are required. |
+| | 10-1000 characters | House rules must be 10 to 1000 characters. |
+| Contact Number | required | Contact number is required. |
+| | 11 digits starting with 09 | Contact number must be 11 digits and start with 09. |
+| Contact Email (optional) | valid email or empty | Contact email must be a valid email address (for example name@example.com), or leave it empty. |
+| Photos | at least one in total | Add at least one photo of the boarding house. |
+| | at most 6 | A boarding house can have at most 6 photos. Remove some first. |
+| | at most 5 MB each | Photo "name" is larger than 5 MB. |
+| | JPG, PNG or WebP (checked by content) | Photo "name" is not a JPG, PNG or WebP image. |
+| | 200x150 to 6000x6000 pixels | Photo "name" must be between 200 x 150 and 6000 x 6000 pixels. |
+| | decodable | Photo "name" is damaged and could not be read. |
+
+## Listing approval (administrators)
+
+| Situation | Exact message |
+|---|---|
+| Reject without a reason | A reason for rejection is required. |
+| Reason shorter than 10 or longer than 500 characters | The reason for rejection must be 10 to 500 characters. |
+| Listing already decided | "Name" is no longer waiting for review. |
+| Wrong role opens a page | Access denied. This page is not available for your account type. |
+| Listing that does not exist or may not be seen | Page Not Found (same as any unknown page) |

@@ -5,7 +5,8 @@
 | Suite | What it covers | Result |
 |---|---|---|
 | `Web/scripts/run_e2e.php` | Pages, CSRF, registration, OTP, log-in, header rules, authorization, SQL injection, XSS, security headers, dashboard and its JSON endpoint, recovery and Change Password, lockout, IP blocking, audit trail | **115 passed, 0 failed** |
-| `Web/scripts/run_requirements_e2e.php` | Every value from the teacher's updated announcement, tested to the second, plus the fixes from the 29 November compliance audit | **47 passed, 0 failed** (run 4 times in a row) |
+| `Web/scripts/run_requirements_e2e.php` | Every value from the teacher's updated announcement, tested to the second, the fixes from the 29 November compliance audit, the two new system fields (SF1-SF8) and monitoring pattern 4, off-hours log-in (M4, M4b) | **57 passed, 0 failed** |
+| `Web/scripts/run_listings_e2e.php` | Boarding house listings: the three role dashboards, role restrictions, submit / reject / resubmit / approve, edits of live listings, other owners, malicious uploads, CSRF, search and filters, SQL injection, XSS, admin pages, delete, logout | **106 passed, 0 failed** |
 | `php -l` on every PHP file in `php/`, `public/` and `scripts/` | Syntax | No errors |
 | `node --check` on every file in `public/js/` | Syntax | No errors |
 
@@ -22,6 +23,7 @@ C:\xampp\php\php.exe -S 127.0.0.1:8099 -t public public\router.php
 $env:BMS_ENV="test"
 C:\xampp\php\php.exe scripts\run_e2e.php
 C:\xampp\php\php.exe scripts\run_requirements_e2e.php
+C:\xampp\php\php.exe scripts\run_listings_e2e.php
 ```
 
 The exit code is 0 when every check passes and 1 when any check fails. `run_e2e.php` empties the test database first. `run_requirements_e2e.php` adds to it.
@@ -65,7 +67,9 @@ The requirements suite does not wait 5 or 15 minutes. It moves the stored timest
 
 | users | auth_answers | otp_codes | login_state | ip_blocks | password_history | password_resets | activity_log | security_flags |
 |---|---|---|---|---|---|---|---|---|
-| 6 | 15 | 21 | 56 | 5 | 11 | 5 | 163 | 11 |
+| 6 | 15 | 21 | 56 | 5 | 11 | 5 | 174 | 11 |
+
+Listings: `boarding_houses` 6 (4 approved, 1 rejected with a reason, 1 pending) and `boarding_house_photos` 8, submitted and reviewed through the real pages.
 
 It was checked as follows:
 
@@ -76,4 +80,10 @@ It was checked as follows:
 ## Not covered automatically
 
 - **Real SMTP delivery to Gmail.** The suites use the file mail transport. Send one real OTP and one alert email by hand before the demo.
-- **Monitoring pattern 4 (off-hours log-in, 12:00–5:00 AM).** It needs a log-in at that time of day, so it was not produced by the test runs.
+- **Monitoring pattern 4 (off-hours log-in, 12:00-5:00 AM)** is now tested: a log-in recorded at 2:30 AM is flagged by `scripts/monitor.php` and one at 6:00 AM is not (M4, M4b). It has not happened on the live site yet.
+
+## Database repair, 29 November 2026
+
+While adding the listing tables, a GRANT failed with an Aria checksum error. Cause: an earlier crash had damaged MariaDB's own system tables (`mysql.db`, `mysql.func`, `mysql.roles_mapping`, `mysql.time_zone_name`, `mysql.index_stats`, the `mysql.global_priv` index, and the InnoDB table `mysql.transaction_registry`). The server had been started hidden without a valid error output, so each crash report was written into an open table file, and checking a damaged table crashed the server again.
+
+Fix: the system folder and the stale Aria log were backed up in `storage/backups/`; tables holding only defaults were restored from XAMPP's clean copies; `global_priv` (6 accounts) and `tables_priv` (the app's grants) were rebuilt from their own data; `transaction_registry` (not used by this project) was recreated; and the README start command now redirects the error output. Result: `mysqlcheck --check --extended --all-databases` reports every table OK, and the live data matches the backup taken before the migration (2 users, 31 log rows).
