@@ -18,4 +18,7 @@ GRANT SELECT, INSERT         ON boardmap_security_v2.password_history TO 'boardm
 GRANT SELECT, INSERT, UPDATE ON boardmap_security_v2.password_resets  TO 'boardmap_app'@'127.0.0.1';
 GRANT SELECT, INSERT         ON boardmap_security_v2.activity_log     TO 'boardmap_app'@'127.0.0.1';
 GRANT SELECT, INSERT         ON boardmap_security_v2.security_flags   TO 'boardmap_app'@'127.0.0.1';
+-- Listings: owners may delete their own listing (checked in PHP), so DELETE is needed here.
+GRANT SELECT, INSERT, UPDATE, DELETE ON boardmap_security_v2.boarding_houses       TO 'boardmap_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON boardmap_security_v2.boarding_house_photos TO 'boardmap_app'@'127.0.0.1';
 FLUSH PRIVILEGES;
