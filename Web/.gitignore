@@ -1,0 +1,28 @@
+# Secrets - never commit (protection 11)
+/config.php
+/config.test.php
+
+# Dependencies
+/vendor/
+
+# Error log, mail test inbox, database backups (may contain personal data)
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/mail_outbox/*
+!/storage/mail_outbox/.gitkeep
+/storage/sessions*/*
+/storage/ratelimit/
+
+# Local copies of the course handout and development screenshots (not project files)
+/storage/handout*
+/storage/screenshots/
+/storage/backups/*
+!/storage/backups/.gitkeep
+
+# Local database files and machine-specific certificates
+/.local_mysql/
+/certs/smtp-ca-bundle.local.pem
+
+# Old boarding-house port kept only for reference (not served)
+/private_uploads/*
+!/private_uploads/.gitkeep

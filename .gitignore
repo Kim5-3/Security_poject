@@ -30,3 +30,11 @@ Desktop.ini
 # Private attachments and test artifacts
 private_reports/
 *.sql.bak
+*.db
+Backend/.local-postgres/
+Backend/.local_demo_mail_sink.py
+Backend/.local_demo_mail.log
+Backend/.local_demo_mail_error.log
+Backend/.local_api.log
+Backend/.local_api_error.log
+Backend/.pytest_*/
