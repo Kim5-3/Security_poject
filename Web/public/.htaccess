@@ -1,0 +1,11 @@
+# Apache (XAMPP) configuration - the PHP built-in server uses router.php as router instead.
+# Directory listing is off: opening a folder never lists its files.
+Options -Indexes
+DirectoryIndex router.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Send every request (including direct .php/.js file names) through the router,
+  # which serves css/js/images itself and answers anything else with "Page Not Found".
+  RewriteRule ^ router.php [L,QSA]
+</IfModule>

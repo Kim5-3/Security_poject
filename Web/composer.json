@@ -1,0 +1,13 @@
+{
+  "name": "boardmap/security",
+  "description": "BoardMap Security PHP/MySQL web application",
+  "type": "project",
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo": "*",
+    "phpmailer/phpmailer": "^7.0"
+  },
+  "autoload": {
+    "psr-4": {"BoardMap\\": "src/"}
+  }
+}
