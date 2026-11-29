@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 110" fill="none">
+  <defs>
+    <linearGradient id="bmEdge" x1="16" y1="4" x2="80" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8B5CF6"/>
+      <stop offset=".42" stop-color="#3E7BFF"/>
+      <stop offset="1" stop-color="#2BE7F5"/>
+    </linearGradient>
+    <linearGradient id="bmFill" x1="48" y1="6" x2="48" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#241640"/>
+      <stop offset="1" stop-color="#08152A"/>
+    </linearGradient>
+    <linearGradient id="bmHouse" x1="34" y1="34" x2="64" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#CFE8FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M48 3 89 18.6v34.2c0 26.4-17.6 43-41 51.2C24.6 95.8 7 79.2 7 52.8V18.6L48 3Z" fill="url(#bmFill)" stroke="url(#bmEdge)" stroke-width="5.4"/>
+  <path d="M27.4 57.6 48 36.4l20.6 21.2" stroke="url(#bmHouse)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34 56.5v18.2a2.6 2.6 0 0 0 2.6 2.6h22.8a2.6 2.6 0 0 0 2.6-2.6V56.5" fill="url(#bmHouse)"/>
+  <rect x="44" y="65" width="8" height="12.3" rx="1.3" fill="#07182B"/>
+  <rect x="37.4" y="60.6" width="5.4" height="5.4" rx="1" fill="#07182B"/>
+  <rect x="53.2" y="60.6" width="5.4" height="5.4" rx="1" fill="#07182B"/>
+</svg>
