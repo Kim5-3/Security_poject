@@ -84,7 +84,6 @@ function current_user(bool $touch = true): ?array
     if (time() - (int)($_SESSION['last_activity'] ?? 0) > IDLE_TIMEOUT_MINUTES * 60) {
         log_event('SESSION_TIMEOUT', null, (string)$_SESSION['uid'], 'Idle for more than ' . IDLE_TIMEOUT_MINUTES . ' minutes');
         end_session();
-        flash('info', 'You were logged out after ' . IDLE_TIMEOUT_MINUTES . ' minutes of inactivity.');
         return null;
     }
     $stmt = db()->prepare('SELECT * FROM users WHERE id_number = ?');
@@ -100,7 +99,6 @@ function current_user(bool $touch = true): ?array
             $user ? 'Password changed in another session' : 'Account no longer exists'
         );
         end_session();
-        flash('info', 'Your session has ended. Please log in again.');
         return null;
     }
     if ($touch) {

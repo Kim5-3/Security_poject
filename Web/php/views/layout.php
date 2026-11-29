@@ -109,7 +109,10 @@ function page_start(string $title, array $opts = []): void
 <main id="main" class="<?= e($opts['main_class'] ?? 'page') ?>">
 <?php
     foreach (take_flashes() as $flash) {
-        echo '<div class="container flash-wrap"><div class="alert alert-' . e($flash['type']) . '" role="status">' . e($flash['message']) . '</div></div>';
+        // Notices fade out by themselves (js/app.js); the x closes them sooner.
+        echo '<div class="container flash-wrap"><div class="alert alert-' . e($flash['type']) . '" role="status" data-flash>'
+            . e($flash['message'])
+            . '<button type="button" class="alert-close" aria-label="Close message" data-flash-close>&times;</button></div></div>';
     }
 }
 

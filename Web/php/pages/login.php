@@ -55,7 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // registration code. (Only someone who knows the password sees this.)
             $sent = otp_issue($user, 'register');
             $_SESSION['otp_flow'] = ['purpose' => 'register', 'user_id' => $user['id_number']];
-            flash($sent['ok'] ? 'info' : 'error', $sent['ok'] ? 'Please verify your email first. We sent a new code to your inbox.' : $sent['error']);
+            if (!$sent['ok']) {
+                flash('error', $sent['error']);
+            }
             redirect('/verify-otp');
         } else {
             // Step 2: email the log-in OTP. The session is created only after it is verified.

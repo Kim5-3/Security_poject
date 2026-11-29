@@ -51,11 +51,21 @@
     });
   });
 
-  // Dashboard sidebar: highlight the clicked section link
-  document.querySelectorAll('.dash-sidebar a').forEach(function (link) {
-    link.addEventListener('click', function () {
-      document.querySelectorAll('.dash-sidebar a').forEach(function (l) { l.classList.remove('is-active'); });
-      link.classList.add('is-active');
-    });
+
+  // Notices (flash messages) fade out by themselves: success after 5 s,
+  // errors after 9 s so they can be read. The x button closes them at once.
+  function closeFlash(box) {
+    if (!box || box.classList.contains('is-closing')) return;
+    box.classList.add('is-closing');
+    window.setTimeout(function () {
+      var wrap = box.closest('.flash-wrap');
+      box.remove();
+      if (wrap && !wrap.querySelector('[data-flash]')) wrap.remove();
+    }, 400);
+  }
+  document.querySelectorAll('[data-flash]').forEach(function (box) {
+    var close = box.querySelector('[data-flash-close]');
+    if (close) close.addEventListener('click', function () { closeFlash(box); });
+    window.setTimeout(function () { closeFlash(box); }, box.classList.contains('alert-error') ? 9000 : 5000);
   });
 })();

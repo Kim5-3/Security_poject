@@ -31,7 +31,6 @@ function valid_reset_authorization(): ?array
 $reset = valid_reset_authorization();
 if (!$reset) {
     unset($_SESSION['reset_auth']);
-    flash('error', 'Please complete Forgot Password first. Change Password only opens after your security answer and email code are verified.');
     redirect('/forgot-password');
 }
 $stmt = db()->prepare('SELECT * FROM users WHERE id_number = ?');

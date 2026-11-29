@@ -15,5 +15,4 @@ if ($user) {
     log_event('LOGOUT', $user['username'], $user['id_number'], 'User logged out');
 }
 end_session();
-flash('success', 'You have been logged out.');
 redirect('/login');
