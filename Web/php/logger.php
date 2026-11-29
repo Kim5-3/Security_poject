@@ -21,6 +21,9 @@ const LOG_EVENT_TYPES = [
     // extra events
     'LOGOUT', 'SESSION_TIMEOUT', 'SESSION_INVALIDATED', 'RECOVERY_ANSWER_FAILED', 'HONEYPOT_TRIGGERED',
     'LOGIN_BLOCKED', 'EMAIL_FAILED',
+    // boarding house listings
+    'LISTING_SUBMITTED', 'LISTING_UPDATED', 'LISTING_APPROVED', 'LISTING_REJECTED', 'LISTING_DELETED',
+    'LISTING_AVAILABILITY_CHANGED', 'UPLOAD_REJECTED', 'ROLE_ACCESS_DENIED', 'LISTING_ACCESS_DENIED',
 ];
 
 function log_event(string $type, ?string $usernameTyped = null, ?string $userId = null, string $details = ''): void

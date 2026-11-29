@@ -102,3 +102,5 @@ require APP_ROOT . '/php/lockout.php';
 require APP_ROOT . '/php/session.php';
 require APP_ROOT . '/php/captcha.php';
 require APP_ROOT . '/php/views/layout.php';
+require APP_ROOT . '/php/views/app_shell.php';   // dashboard frame for signed-in pages
+require APP_ROOT . '/php/listings.php';          // boarding house listings + approval

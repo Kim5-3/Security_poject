@@ -12,6 +12,8 @@
 !/storage/mail_outbox/.gitkeep
 /storage/sessions*/*
 /storage/ratelimit/
+/storage/uploads/
+/storage/uploads-test/
 
 # Local copies of the course handout and development screenshots (not project files)
 /storage/handout*

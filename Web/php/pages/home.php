@@ -22,14 +22,14 @@ page_start('Home', ['brand_icon' => '/images/login-brand.svg', 'nav' => 'home', 
         <p class="lead">You are signed in securely. Your session ends automatically after <?= IDLE_TIMEOUT_MINUTES ?> minutes of inactivity.</p>
         <div class="hero-actions">
           <?php if ($user['role'] === 'admin'): ?>
-            <a class="btn btn-glow btn-lg" href="/admin/dashboard">
+            <a class="btn btn-glow btn-lg" href="/admin">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5.4c0 4.4 2.9 8.1 7 9.6 4.1-1.5 7-5.2 7-9.6V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>
-              Open security dashboard
+              Open admin dashboard
             </a>
           <?php endif; ?>
           <a class="btn btn-outline btn-lg" href="/account">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.3"/><path d="M5.5 19.5c.7-3.1 3.1-4.8 6.5-4.8s5.8 1.7 6.5 4.8"/></svg>
-            Go to my account
+            Go to my dashboard
           </a>
         </div>
       <?php else: ?>

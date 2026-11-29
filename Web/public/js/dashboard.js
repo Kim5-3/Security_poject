@@ -23,9 +23,9 @@
   }
 
   function toneFor(type) {
-    if (['LOGIN_SUCCESS', 'ACCOUNT_VERIFIED', 'REGISTERED', 'PASSWORD_CHANGED', 'LOGOUT'].indexOf(type) !== -1) return 'ok';
-    if (['LOGIN_FAILED', 'OTP_FAILED', 'CAPTCHA_FAILED', 'CSRF_REJECTED', 'ADMIN_ACCESS_DENIED', 'RECOVERY_ANSWER_FAILED', 'HONEYPOT_TRIGGERED', 'EMAIL_FAILED'].indexOf(type) !== -1) return 'bad';
-    if (type.indexOf('LOCKOUT') === 0 || ['IP_BLOCKED', 'LOGIN_BLOCKED', 'SESSION_TIMEOUT'].indexOf(type) !== -1) return 'warn';
+    if (['LOGIN_SUCCESS', 'ACCOUNT_VERIFIED', 'REGISTERED', 'PASSWORD_CHANGED', 'LOGOUT', 'LISTING_APPROVED'].indexOf(type) !== -1) return 'ok';
+    if (['LOGIN_FAILED', 'OTP_FAILED', 'CAPTCHA_FAILED', 'CSRF_REJECTED', 'ADMIN_ACCESS_DENIED', 'RECOVERY_ANSWER_FAILED', 'HONEYPOT_TRIGGERED', 'EMAIL_FAILED', 'ROLE_ACCESS_DENIED', 'LISTING_ACCESS_DENIED', 'UPLOAD_REJECTED'].indexOf(type) !== -1) return 'bad';
+    if (type.indexOf('LOCKOUT') === 0 || ['IP_BLOCKED', 'LOGIN_BLOCKED', 'SESSION_TIMEOUT', 'LISTING_REJECTED'].indexOf(type) !== -1) return 'warn';
     return 'info';
   }
 
@@ -41,15 +41,22 @@
       chart.update();
       return;
     }
+    var ctx = canvas.getContext('2d');
+    var grad = ctx.createLinearGradient(0, 0, 0, canvas.clientHeight || 280);
+    grad.addColorStop(0, 'rgba(255, 92, 138, 0.95)');
+    grad.addColorStop(1, 'rgba(255, 92, 138, 0.18)');
     chart = new window.Chart(canvas, {
       type: 'bar',
-      data: { labels: labels, datasets: [{ label: 'Failed log-ins', data: values, backgroundColor: '#168C83', hoverBackgroundColor: '#173B63', borderRadius: 4, maxBarThickness: 22 }] },
+      data: { labels: labels, datasets: [{ label: 'Failed log-ins', data: values, backgroundColor: grad, hoverBackgroundColor: '#FF7AA2', borderRadius: 5, maxBarThickness: 20 }] },
       options: {
         responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
-        plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (items) { return 'Hour starting ' + items[0].label; } } } },
+        plugins: {
+          legend: { display: false },
+          tooltip: { backgroundColor: '#0B1B33', borderColor: 'rgba(120, 200, 255, .35)', borderWidth: 1, titleColor: '#EAF6FF', bodyColor: '#BFD3E6', padding: 10, callbacks: { title: function (items) { return 'Hour starting ' + items[0].label; } } }
+        },
         scales: {
-          x: { grid: { display: false }, ticks: { color: '#667085', maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
-          y: { beginAtZero: true, ticks: { precision: 0, color: '#667085' }, grid: { color: '#E4E7EC' } }
+          x: { grid: { display: false }, border: { color: 'rgba(120, 170, 220, .25)' }, ticks: { color: '#7F97B2', maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
+          y: { beginAtZero: true, border: { display: false }, ticks: { precision: 0, color: '#7F97B2' }, grid: { color: 'rgba(120, 170, 220, .12)' } }
         }
       }
     });
@@ -112,6 +119,13 @@
       cells.forEach(function (c) { c[1].dataset.label = c[0]; tr.appendChild(c[1]); });
       events.appendChild(tr);
     });
+
+    if (data.threat) {
+      var threat = document.getElementById('threat');
+      threat.className = 'app-threat threat-' + String(data.threat.level).replace(/[^a-z]/g, '');
+      document.getElementById('threat-value').textContent = data.threat.label;
+      document.getElementById('threat-why').textContent = data.threat.why;
+    }
 
     document.getElementById('updated-at').textContent = data.generated_at;
   }

@@ -115,6 +115,7 @@ function dashboard_data(array $filters): array
     return [
         'generated_at' => format_pht($now),
         'summary' => $summary,
+        'threat' => dashboard_threat_level($summary),
         'hourly' => $hourly,
         'top_ips' => $topIps,
         'flags' => $flags,
@@ -123,13 +124,34 @@ function dashboard_data(array $filters): array
     ];
 }
 
+/**
+ * Threat level shown on the dashboard. A simple, explainable rule:
+ *   high     - an IP address is blocked right now (10 failures in 10 minutes)
+ *   elevated - an account is locked right now, or 10+ failed log-ins
+ *              or 5+ failed OTPs today
+ *   normal   - none of the above
+ */
+function dashboard_threat_level(array $s): array
+{
+    if ($s['ips_blocked'] > 0) {
+        return ['level' => 'high', 'label' => 'High', 'why' => $s['ips_blocked'] . ' IP address(es) blocked for repeated failures.'];
+    }
+    if ($s['accounts_locked'] > 0 || $s['login_failed'] >= 10 || $s['otp_failed'] >= 5) {
+        $why = $s['accounts_locked'] > 0
+            ? $s['accounts_locked'] . ' account(s) locked right now.'
+            : 'Unusual number of failed attempts today.';
+        return ['level' => 'elevated', 'label' => 'Elevated', 'why' => $why];
+    }
+    return ['level' => 'normal', 'label' => 'Normal', 'why' => 'No blocked IPs or locked accounts.'];
+}
+
 /** Colour family for an event badge. */
 function event_tone(string $type): string
 {
     return match (true) {
-        in_array($type, ['LOGIN_SUCCESS', 'ACCOUNT_VERIFIED', 'REGISTERED', 'PASSWORD_CHANGED', 'LOGOUT'], true) => 'ok',
-        in_array($type, ['LOGIN_FAILED', 'OTP_FAILED', 'CAPTCHA_FAILED', 'CSRF_REJECTED', 'ADMIN_ACCESS_DENIED', 'RECOVERY_ANSWER_FAILED', 'HONEYPOT_TRIGGERED', 'EMAIL_FAILED'], true) => 'bad',
-        str_starts_with($type, 'LOCKOUT') || in_array($type, ['IP_BLOCKED', 'LOGIN_BLOCKED', 'SESSION_TIMEOUT'], true) => 'warn',
+        in_array($type, ['LOGIN_SUCCESS', 'ACCOUNT_VERIFIED', 'REGISTERED', 'PASSWORD_CHANGED', 'LOGOUT', 'LISTING_APPROVED'], true) => 'ok',
+        in_array($type, ['LOGIN_FAILED', 'OTP_FAILED', 'CAPTCHA_FAILED', 'CSRF_REJECTED', 'ADMIN_ACCESS_DENIED', 'RECOVERY_ANSWER_FAILED', 'HONEYPOT_TRIGGERED', 'EMAIL_FAILED', 'ROLE_ACCESS_DENIED', 'LISTING_ACCESS_DENIED', 'UPLOAD_REJECTED'], true) => 'bad',
+        str_starts_with($type, 'LOCKOUT') || in_array($type, ['IP_BLOCKED', 'LOGIN_BLOCKED', 'SESSION_TIMEOUT', 'LISTING_REJECTED'], true) => 'warn',
         default => 'info',
     };
 }

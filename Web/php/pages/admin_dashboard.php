@@ -7,6 +7,8 @@ declare(strict_types=1);
  * Every opening is logged as ADMIN_VIEWED_DASHBOARD (watching the logs is
  * itself logged). Every value printed below goes through e() because log
  * data - especially username_typed - is typed by attackers.
+ * js/dashboard.js refreshes the same elements every 60 seconds using
+ * textContent only.
  */
 require APP_ROOT . '/php/dashboard_data.php';
 
@@ -17,72 +19,68 @@ $filters = dashboard_filters($_GET);
 $data = dashboard_data($filters);
 $s = $data['summary'];
 $cards = [
-    ['login_success', 'Successful log-ins', 'ok', '✓'],
-    ['login_failed', 'Failed log-ins', 'bad', '✕'],
-    ['accounts_locked', 'Accounts locked now', 'warn', '⏱'],
-    ['ips_blocked', 'IPs blocked now', 'warn', '⛔'],
-    ['otp_sent', 'OTPs sent', 'info', '✉'],
-    ['otp_failed', 'Failed OTP attempts', 'bad', '#'],
-    ['alerts_sent', 'Alert emails sent', 'info', '!'],
+    ['login_success', 'Successful log-ins', 'ok', 'check', 'Today'],
+    ['login_failed', 'Failed log-ins', 'bad', 'x', 'Today'],
+    ['accounts_locked', 'Accounts locked', 'warn', 'lock', 'Right now'],
+    ['ips_blocked', 'IPs blocked', 'warn', 'ban', 'Right now'],
+    ['otp_sent', 'OTPs sent', 'info', 'send', 'Today'],
+    ['otp_failed', 'Failed OTP attempts', 'bad', 'hash', 'Today'],
+    ['alerts_sent', 'Alert emails sent', 'info', 'bell', 'Today'],
 ];
+$threat = dashboard_threat_level($s);
 $query = http_build_query(array_filter($filters));
+$hourTotal = array_sum(array_column($data['hourly'], 'count'));
+$filtered = array_filter($filters) !== [];
 
-page_start('Security dashboard', [
-    'user' => $admin, 'body_class' => 'page-dashboard', 'main_class' => 'dashboard-main',
-    'scripts' => ['/js/vendor/chart.umd.min.js', '/js/idle-timeout.js', '/js/dashboard.js'],
+app_shell_start('Security Monitoring', $admin, 'security', [
+    'scripts' => ['/js/vendor/chart.umd.min.js', '/js/dashboard.js'],
+    'badges' => ['approvals' => admin_pending_count()],
 ]);
 ?>
-<div class="dash">
-  <aside class="dash-sidebar" aria-label="Dashboard sections">
-    <p class="dash-sidebar-title">Monitoring</p>
-    <nav>
-      <a href="#overview" class="is-active"><span aria-hidden="true">▦</span>Overview</a>
-      <a href="#chart"><span aria-hidden="true">▮</span>Failed log-ins</a>
-      <a href="#top-ips"><span aria-hidden="true">⌖</span>Top IP addresses</a>
-      <a href="#flags"><span aria-hidden="true">⚑</span>Security flags</a>
-      <a href="#events"><span aria-hidden="true">≡</span>Recent events</a>
-    </nav>
-    <div class="dash-sidebar-foot">
-      <span class="badge badge-muted">Read-only</span>
-      <p>Logs can only be viewed. Nothing here edits or deletes a record.</p>
-    </div>
-  </aside>
-
-  <div class="dash-content" id="dashboard" data-endpoint="/admin/api/dashboard<?= $query ? '?' . e($query) : '' ?>">
-    <header class="dash-head" id="overview">
-      <div>
-        <p class="eyebrow">Admin · <?= e($admin['username']) ?></p>
-        <h1>Security monitoring</h1>
-        <p class="muted">Today’s activity, Philippine time. Auto-refreshes every 60 seconds.</p>
+<div class="app-admin" id="dashboard" data-endpoint="/admin/api/dashboard<?= $query ? '?' . e($query) : '' ?>">
+    <section class="app-hero app-hero-admin" id="overview" aria-labelledby="hero-title">
+      <div class="app-hero-copy">
+        <p class="app-eyebrow"><?= app_icon('shield') ?>Security operations · <?= e($admin['username']) ?></p>
+        <h1 id="hero-title">Security <span>monitoring</span></h1>
+        <p class="app-hero-lead">Today’s sign-in activity across BoardMap, in Philippine time. Figures refresh automatically every 60 seconds.</p>
+        <div class="app-live" aria-live="polite">
+          <span class="live-dot" id="live-dot" aria-hidden="true"></span>
+          <span>Updated <b id="updated-at"><?= e($data['generated_at']) ?></b></span>
+          <span class="app-live-next" id="next-refresh">Next refresh in 60s</span>
+        </div>
       </div>
-      <div class="refresh-status" aria-live="polite">
-        <span class="live-dot" id="live-dot" aria-hidden="true"></span>
-        <span>Updated <b id="updated-at"><?= e($data['generated_at']) ?></b></span>
-        <span class="muted small" id="next-refresh">Next refresh in 60s</span>
+      <div class="app-threat threat-<?= e($threat['level']) ?>" id="threat" aria-live="polite">
+        <span class="app-threat-ring" aria-hidden="true"><?= app_icon('shield') ?></span>
+        <p class="app-threat-label">Threat level</p>
+        <p class="app-threat-value" id="threat-value"><?= e($threat['label']) ?></p>
+        <p class="app-threat-why" id="threat-why"><?= e($threat['why']) ?></p>
       </div>
-    </header>
+    </section>
 
-    <section class="stat-grid" aria-label="Today's summary">
-      <?php foreach ($cards as [$key, $label, $tone, $icon]): ?>
-        <article class="stat-card stat-<?= e($tone) ?>">
-          <span class="stat-icon" aria-hidden="true"><?= e($icon) ?></span>
-          <p class="stat-label"><?= e($label) ?></p>
-          <p class="stat-value" data-stat="<?= e($key) ?>"><?= e($s[$key]) ?></p>
+    <section class="app-stats app-stats-7" aria-label="Today's summary">
+      <?php foreach ($cards as [$key, $label, $tone, $icon, $when]): ?>
+        <article class="app-stat">
+          <span class="app-stat-icon tone-<?= e($tone) ?>"><?= app_icon($icon) ?></span>
+          <p class="app-stat-label"><?= e($label) ?></p>
+          <p class="app-stat-value" data-stat="<?= e($key) ?>"><?= e($s[$key]) ?></p>
+          <p class="app-stat-foot"><?= e($when) ?></p>
         </article>
       <?php endforeach; ?>
     </section>
 
-    <div class="dash-row">
-      <section class="card panel panel-chart" id="chart">
-        <div class="panel-head"><h2>Failed log-ins per hour</h2><span class="muted small">Last 24 hours</span></div>
-        <div class="chart-box"><canvas id="failed-chart" data-hourly="<?= e(json_encode($data['hourly'])) ?>" aria-label="Bar chart of failed log-ins per hour for the last 24 hours" role="img"></canvas></div>
-        <p class="muted small chart-total">Total in 24 h: <b id="chart-total"><?= e(array_sum(array_column($data['hourly'], 'count'))) ?></b></p>
+    <div class="app-row app-row-wide">
+      <section class="app-panel" id="chart" aria-labelledby="chart-title">
+        <header class="app-panel-head">
+          <div><h2 id="chart-title">Failed log-ins per hour</h2><p>Last 24 hours</p></div>
+          <span class="app-tag app-tag-bad">Total <b id="chart-total"><?= e($hourTotal) ?></b></span>
+        </header>
+        <div class="app-chart-box"><canvas id="failed-chart" data-hourly="<?= e(json_encode($data['hourly'])) ?>" aria-label="Bar chart of failed log-ins per hour for the last 24 hours" role="img"></canvas></div>
       </section>
 
-      <section class="card panel" id="top-ips">
-        <div class="panel-head"><h2>Top IP addresses</h2><span class="muted small">Most failures, 24 h</span></div>
-        <div class="table-wrap">
-          <table class="table table-compact">
+      <section class="app-panel" id="top-ips" aria-labelledby="ips-title">
+        <header class="app-panel-head"><div><h2 id="ips-title">Top IP addresses</h2><p>Most failures, last 24 hours</p></div></header>
+        <div class="app-table-wrap">
+          <table class="app-table">
             <thead><tr><th>IP address</th><th class="num">Failures</th><th>Status</th></tr></thead>
             <tbody id="top-ips-body">
               <?php if (!$data['top_ips']): ?>
@@ -101,8 +99,8 @@ page_start('Security dashboard', [
       </section>
     </div>
 
-    <section class="card panel" id="flags">
-      <div class="panel-head"><h2>Security flags</h2><span class="muted small">Written by <code>php scripts/monitor.php</code></span></div>
+    <section class="app-panel" id="flags" aria-labelledby="flags-title">
+      <header class="app-panel-head"><div><h2 id="flags-title">Security flags</h2><p>Attack patterns found by <code>php scripts/monitor.php</code></p></div><span class="app-tag"><?= app_icon('flag') ?>Latest 25</span></header>
       <ul class="flag-list" id="flags-list">
         <?php if (!$data['flags']): ?>
           <li class="empty">No flags yet. Run the monitoring script to scan the activity log.</li>
@@ -116,22 +114,22 @@ page_start('Security dashboard', [
       </ul>
     </section>
 
-    <section class="card panel" id="events">
-      <div class="panel-head"><h2>Recent events</h2><span class="muted small">Latest 50</span></div>
-      <form class="filters" method="get" action="/admin/dashboard" id="filter-form">
-        <div class="field"><label for="f-from">From</label><input id="f-from" type="date" name="from" value="<?= e($filters['from']) ?>"></div>
-        <div class="field"><label for="f-to">To</label><input id="f-to" type="date" name="to" value="<?= e($filters['to']) ?>"></div>
-        <div class="field"><label for="f-type">Event type</label>
+    <section class="app-panel" id="events" aria-labelledby="events-title">
+      <header class="app-panel-head"><div><h2 id="events-title">Event log</h2><p>Latest 50 events<?= $filtered ? ' matching your filters' : '' ?> · read-only</p></div><span class="app-tag"><?= app_icon('lock') ?>Append-only</span></header>
+      <form class="app-filters" method="get" action="/admin/dashboard" id="filter-form">
+        <div class="app-field"><label for="f-from">From</label><input id="f-from" type="date" name="from" value="<?= e($filters['from']) ?>"></div>
+        <div class="app-field"><label for="f-to">To</label><input id="f-to" type="date" name="to" value="<?= e($filters['to']) ?>"></div>
+        <div class="app-field"><label for="f-type">Event type</label>
           <select id="f-type" name="type"><option value="">All events</option>
             <?php foreach (LOG_EVENT_TYPES as $t): ?><option value="<?= e($t) ?>"<?= selected($filters['type'], $t) ?>><?= e($t) ?></option><?php endforeach; ?>
           </select>
         </div>
-        <div class="field"><label for="f-user">Username</label><input id="f-user" type="search" name="username" maxlength="100" value="<?= e($filters['username']) ?>"></div>
-        <div class="field"><label for="f-ip">IP address</label><input id="f-ip" type="search" name="ip" maxlength="45" value="<?= e($filters['ip']) ?>"></div>
-        <div class="filter-actions"><button class="btn btn-primary" type="submit">Apply</button><a class="btn btn-ghost" href="/admin/dashboard">Reset</a></div>
+        <div class="app-field"><label for="f-user">Username</label><input id="f-user" type="search" name="username" maxlength="100" value="<?= e($filters['username']) ?>" placeholder="Any"></div>
+        <div class="app-field"><label for="f-ip">IP address</label><input id="f-ip" type="search" name="ip" maxlength="45" value="<?= e($filters['ip']) ?>" placeholder="Any"></div>
+        <div class="app-filter-actions"><button class="app-btn app-btn-primary" type="submit"><?= app_icon('search') ?>Apply</button><a class="app-btn app-btn-ghost" href="/admin/dashboard">Reset</a></div>
       </form>
-      <div class="table-wrap">
-        <table class="table events-table">
+      <div class="app-table-wrap">
+        <table class="app-table events-table">
           <thead><tr><th>Time (PHT)</th><th>Event</th><th>Username typed</th><th>IP address</th><th>Details</th><th>Browser / device</th></tr></thead>
           <tbody id="events-body">
             <?php if (!$data['events']): ?>
@@ -151,7 +149,6 @@ page_start('Security dashboard', [
         </table>
       </div>
     </section>
-  </div>
 </div>
 <?php
-page_end();
+app_shell_end();

@@ -2,84 +2,131 @@
 declare(strict_types=1);
 
 /*
- * The user's own page (protected). require_login() runs before anything is
- * shown. The encrypted Contact Number is decrypted here ONLY for its owner.
+ * /account - the signed-in user's Dashboard. One URL, one dashboard per role
+ * (the role comes from the database row of the session user):
+ *   renter -> marketplace home: search + newest approved boarding houses
+ *   owner  -> statistics of their own listings + items needing attention
+ *   admin  -> sent to /admin (approval dashboard)
  */
 
 $user = require_login();
-$contact = decrypt_field($user['contact_number_enc']);
+$role = user_role($user);
+if ($role === 'admin') {
+    redirect('/admin');
+}
+$pdo = db();
 
-$stmt = db()->prepare(
-    "SELECT event_type, ip_address, created_at FROM activity_log
-     WHERE user_id = ? AND event_type IN ('LOGIN_SUCCESS','LOGIN_FAILED','OTP_FAILED','PASSWORD_CHANGED','LOCKOUT_TIER_1','LOCKOUT_TIER_2','LOCKOUT_TIER_3','ALERT_EMAIL_SENT','SESSION_INVALIDATED')
-     ORDER BY id DESC LIMIT 8"
-);
-$stmt->execute([$user['id_number']]);
-$events = $stmt->fetchAll();
+if ($role === 'renter') {
+    $stats = $pdo->query(
+        "SELECT COUNT(*) AS houses, COALESCE(SUM(available_rooms), 0) AS rooms, MIN(monthly_price) AS min_price
+         FROM boarding_houses WHERE status = 'approved'"
+    )->fetch();
+    [$latest] = listing_search(listing_filters([]), 6);
+    $covers = listing_covers(array_column($latest, 'id'));
 
-$fullName = trim($user['first_name'] . ' ' . ($user['middle_name'] ?? '') . ' ' . $user['family_name'] . ' ' . ($user['name_extension'] ?? ''));
-$fullName = preg_replace('/\s+/', ' ', $fullName);
-$address = implode(', ', [$user['street'], 'Brgy. ' . $user['barangay'], $user['city'], $user['province'], $user['country'] . ' ' . $user['zip_code']]);
-$labels = [
-    'LOGIN_SUCCESS' => ['Successful log-in', 'ok'], 'LOGIN_FAILED' => ['Failed log-in', 'bad'],
-    'OTP_FAILED' => ['Wrong one-time code', 'bad'], 'PASSWORD_CHANGED' => ['Password changed', 'info'],
-    'LOCKOUT_TIER_1' => ['Account locked (tier 1)', 'warn'], 'LOCKOUT_TIER_2' => ['Account locked (tier 2)', 'warn'],
-    'LOCKOUT_TIER_3' => ['Account locked (tier 3)', 'warn'], 'ALERT_EMAIL_SENT' => ['Security alert emailed', 'info'], 'SESSION_INVALIDATED' => ['Session ended after a password change', 'info'],
-];
+    app_shell_start('Dashboard', $user, 'dashboard', ['body_class' => 'page-renter-home']);
+    ?>
+    <section class="lp-hero" aria-labelledby="hero-title">
+      <span class="lp-hero-stripes" aria-hidden="true"></span>
+      <div class="lp-hero-copy">
+        <p class="lp-eyebrow"><?= app_icon('pin') ?>Cabadbaran City boarding houses</p>
+        <h1 id="hero-title"><?= e(app_greeting()) ?>, <?= e($user['first_name']) ?>. Find your <span>next home.</span></h1>
+        <p>Every boarding house here was reviewed by a BoardMap administrator before it was published.</p>
+      </div>
+      <form class="lp-search" method="get" action="/listings" role="search">
+        <div class="lp-search-field"><label for="hs-q">Boarding house name</label><span class="lp-input-icon"><?= app_icon('search') ?><input id="hs-q" type="search" name="q" maxlength="80" placeholder="e.g. Villa Rosa"></span></div>
+        <div class="lp-search-field"><label for="hs-loc">Location</label><span class="lp-input-icon"><?= app_icon('pin') ?><input id="hs-loc" type="search" name="location" maxlength="80" placeholder="Barangay or street"></span></div>
+        <div class="lp-search-field lp-search-short"><label for="hs-max">Max price</label>
+          <span class="lp-input-icon"><?= app_icon('peso') ?><select id="hs-max" name="max">
+            <option value="">any</option>
+            <?php foreach ([1500, 2000, 2500, 3000, 4000, 5000, 8000] as $p): ?><option value="<?= $p ?>">up to <?= e(peso($p)) ?></option><?php endforeach; ?>
+          </select></span>
+        </div>
+        <button class="btn btn-primary" type="submit"><?= app_icon('search') ?>Search</button>
+      </form>
+    </section>
 
-page_start('My account', ['user' => $user, 'body_class' => 'page-account', 'scripts' => ['/js/idle-timeout.js']]);
-?>
-<section class="container account-layout">
-  <div class="account-hero card">
-    <div class="avatar" aria-hidden="true"><?= e(mb_substr($user['first_name'], 0, 1) . mb_substr($user['family_name'], 0, 1)) ?></div>
-    <div>
-      <p class="eyebrow">My account</p>
-      <h1><?= e($fullName) ?></h1>
-      <p class="muted">@<?= e($user['username']) ?> · <?= e($user['account_type']) ?><?= $user['role'] === 'admin' ? ' · Administrator' : '' ?></p>
-    </div>
-    <div class="account-badges">
-      <span class="badge badge-ok">✓ Email verified</span>
-      <span class="badge badge-info">🔐 Two-step sign in</span>
-    </div>
-  </div>
+    <section class="lp-stats" aria-label="BoardMap at a glance">
+      <article class="lp-stat lp-stat-teal"><span class="lp-stat-icon"><?= app_icon('building') ?></span><div><b><?= e($stats['houses']) ?></b><small>Boarding houses listed</small></div><span class="lp-stat-deco" aria-hidden="true"><?= app_icon('building') ?></span></article>
+      <article class="lp-stat lp-stat-blue"><span class="lp-stat-icon"><?= app_icon('bed') ?></span><div><b><?= e($stats['rooms']) ?></b><small>Rooms available now</small></div><span class="lp-stat-deco" aria-hidden="true"><?= app_icon('bed') ?></span></article>
+      <article class="lp-stat lp-stat-violet"><span class="lp-stat-icon"><?= app_icon('peso') ?></span><div><b><?= $stats['min_price'] !== null ? e(peso($stats['min_price'])) : '—' ?></b><small>Lowest monthly rent</small></div><span class="lp-stat-deco" aria-hidden="true"><?= app_icon('coins') ?></span></article>
+    </section>
 
-  <?php if ($user['role'] === 'admin'): ?>
-    <div class="alert alert-info">You are an administrator. <a href="/admin/dashboard">Open the security monitoring dashboard →</a></div>
-  <?php endif; ?>
-
-  <div class="account-grid">
-    <article class="card">
-      <h2 class="card-title">Personal information</h2>
-      <dl class="details">
-        <div><dt>ID Number</dt><dd><?= e($user['id_number']) ?></dd></div>
-        <div><dt>Birthdate</dt><dd><?= e(date('F j, Y', strtotime($user['birthdate']))) ?> (<?= e(age_from_birthdate(new DateTimeImmutable($user['birthdate']))) ?> years old)</dd></div>
-        <div><dt>Email</dt><dd><?= e($user['email']) ?></dd></div>
-        <div><dt>Address</dt><dd><?= e($address) ?></dd></div>
-      </dl>
-    </article>
-
-    <article class="card">
-      <h2 class="card-title">BoardMap details</h2>
-      <dl class="details">
-        <div><dt>Contact Number <span class="badge badge-muted">🔒 encrypted</span></dt><dd><?= e($contact ?? 'Unavailable') ?></dd></div>
-        <div><dt>Account type</dt><dd><?= e($user['account_type']) ?></dd></div>
-      </dl>
-    </article>
-
-    <article class="card card-span">
-      <h2 class="card-title">Recent security activity</h2>
-      <?php if (!$events): ?>
-        <p class="empty">No security events yet.</p>
+    <section class="lp-panel lp-newest" aria-labelledby="new-title">
+      <header class="lp-panel-head">
+        <h2 id="new-title"><?= app_icon('star') ?>Newest boarding houses</h2>
+        <a class="lp-link" href="/listings">Browse all<?= app_icon('arrow') ?></a>
+      </header>
+      <?php if (!$latest): ?>
+        <div class="lp-empty lp-empty-plain"><?= app_icon('home') ?><b>No boarding houses yet</b><p>Approved listings will appear here as soon as owners publish them.</p></div>
       <?php else: ?>
-        <ul class="timeline">
-          <?php foreach ($events as $ev): [$label, $tone] = $labels[$ev['event_type']] ?? [$ev['event_type'], 'info']; ?>
-            <li><span class="dot dot-<?= e($tone) ?>"></span><div><b><?= e($label) ?></b><small><?= e(format_pht($ev['created_at'])) ?> · IP <?= e($ev['ip_address']) ?></small></div></li>
+        <div class="lp-grid">
+          <?php foreach ($latest as $l): ?><?= listing_card($l, $covers[(int)$l['id']] ?? null) ?><?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </section>
+    <?php
+    app_shell_end();
+    exit;
+}
+
+// ---- Owner dashboard ----------------------------------------------------
+$stmt = $pdo->prepare("SELECT status, COUNT(*) AS n FROM boarding_houses WHERE owner_id = ? GROUP BY status");
+$stmt->execute([$user['id_number']]);
+$counts = array_column($stmt->fetchAll(), 'n', 'status');
+$total = array_sum($counts);
+
+$stmt = $pdo->prepare("SELECT id, name, rejection_reason, reviewed_at FROM boarding_houses WHERE owner_id = ? AND status = 'rejected' ORDER BY reviewed_at DESC LIMIT 5");
+$stmt->execute([$user['id_number']]);
+$rejected = $stmt->fetchAll();
+
+$stmt = $pdo->prepare('SELECT * FROM boarding_houses WHERE owner_id = ? ORDER BY updated_at DESC, id DESC LIMIT 5');
+$stmt->execute([$user['id_number']]);
+$recent = $stmt->fetchAll();
+$covers = listing_covers(array_column($recent, 'id'));
+
+app_shell_start('Dashboard', $user, 'dashboard');
+app_page_head(app_greeting() . ', ' . $user['first_name'], 'Manage your boarding house listings and follow their approval.',
+    '<a class="btn btn-primary" href="/owner/listings/new">' . app_icon('plus') . 'Add Boarding House</a>');
+?>
+    <section class="lp-kpis" aria-label="My listings">
+      <article class="lp-kpi"><span class="lp-kpi-icon tone-navy"><?= app_icon('building') ?></span><p>Total Boarding Houses</p><b><?= e($total) ?></b></article>
+      <article class="lp-kpi"><span class="lp-kpi-icon tone-ok"><?= app_icon('check') ?></span><p>Approved Listings</p><b><?= e($counts['approved'] ?? 0) ?></b></article>
+      <article class="lp-kpi"><span class="lp-kpi-icon tone-warn"><?= app_icon('clock') ?></span><p>Pending Approval</p><b><?= e($counts['pending'] ?? 0) ?></b></article>
+      <article class="lp-kpi"><span class="lp-kpi-icon tone-bad"><?= app_icon('x') ?></span><p>Rejected Listings</p><b><?= e($counts['rejected'] ?? 0) ?></b></article>
+    </section>
+
+    <?php if ($rejected): ?>
+    <section class="lp-panel lp-panel-alert" aria-labelledby="att-title">
+      <header class="lp-panel-head"><h2 id="att-title"><?= app_icon('alert') ?>Needs your attention</h2></header>
+      <ul class="lp-reasons">
+        <?php foreach ($rejected as $r): ?>
+          <li>
+            <div><b><?= e($r['name']) ?></b><p><span>Reason from the administrator:</span> <?= e($r['rejection_reason']) ?></p></div>
+            <a class="btn btn-ghost btn-sm" href="/owner/listings/edit?id=<?= e($r['id']) ?>"><?= app_icon('edit') ?>Correct and resubmit</a>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+    <?php endif; ?>
+
+    <section class="lp-panel" aria-labelledby="recent-title">
+      <header class="lp-panel-head"><h2 id="recent-title">Recently updated</h2><a class="lp-link" href="/owner/listings">See all<?= app_icon('arrow') ?></a></header>
+      <?php if (!$recent): ?>
+        <div class="lp-empty"><?= app_icon('building') ?><b>You have no boarding houses yet</b><p>Add your first listing. An administrator will review it before renters can see it.</p><a class="btn btn-primary" href="/owner/listings/new"><?= app_icon('plus') ?>Add Boarding House</a></div>
+      <?php else: ?>
+        <ul class="lp-rows">
+          <?php foreach ($recent as $l): ?>
+            <li>
+              <?= listing_cover_html($covers[(int)$l['id']] ?? null, $l['name'], 'lp-thumb') ?>
+              <div class="lp-row-main"><b><?= e($l['name']) ?></b><small><?= e($l['address']) ?></small></div>
+              <span class="lp-row-price"><?= e(peso($l['monthly_price'])) ?><small>/mo</small></span>
+              <?= listing_status_badge($l['status']) ?>
+              <a class="lp-icon-btn" href="/listings/view?id=<?= e($l['id']) ?>" aria-label="View <?= e($l['name']) ?>"><?= app_icon('eye') ?></a>
+            </li>
           <?php endforeach; ?>
         </ul>
       <?php endif; ?>
-      <p class="small muted">See something you don’t recognise? <a href="/forgot-password">Reset your password</a> after logging out.</p>
-    </article>
-  </div>
-</section>
+    </section>
 <?php
-page_end();
+app_shell_end();

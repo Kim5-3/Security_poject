@@ -34,10 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (post('action') === 'resend') {
         $result = otp_issue($user, $purpose, true);
-        if ($result['ok']) {
-            flash('success', 'A new code was sent. The previous code no longer works.');
-        } else {
-            flash('error', $result['error']);
+        if (!$result['ok']) {
+            flash('error', $result['error']);   // e.g. cooldown or resend limit
         }
         redirect('/verify-otp');
     }
@@ -54,7 +52,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db()->prepare('UPDATE users SET email_verified_at = ? WHERE id_number = ?')->execute([now_sql(), $user['id_number']]);
             log_event('ACCOUNT_VERIFIED', $user['username'], $user['id_number'], 'Registration OTP accepted');
             unset($_SESSION['otp_flow']);
-            flash('success', 'Your account is verified. You can now log in.');
             redirect('/login');
         } elseif ($purpose === 'login') {
             // Password AND OTP are correct: NOW the session is created (new session ID).
@@ -62,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             reset_failures($flow['username_typed'] ?? $user['username']);
             login_user($user);
             log_event('LOGIN_SUCCESS', $flow['username_typed'] ?? $user['username'], $user['id_number'], 'Password and OTP verified');
-            redirect($user['role'] === 'admin' ? '/admin/dashboard' : '/account');
+            redirect($user['role'] === 'admin' ? '/admin' : '/account');
         } else {
             // Reset OTP correct: create the one-time authorization for Change Password.
             // Only the SHA-256 of the random token is stored; the token itself stays in
