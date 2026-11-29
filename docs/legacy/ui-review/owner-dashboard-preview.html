@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fb">
+  <title>Your account · BoardMap-Security</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../Web/public/assets/app.css">
+  <link rel="stylesheet" href="../../Web/public/assets/theme.css">
+  
+</head>
+<body class="dashboard-page" data-role="owner" data-app-base="">
+<div class="dashboard-layout">
+  <aside class="dashboard-sidebar" id="dashboard-sidebar">
+    <a class="dashboard-brand" href="/"><img src="../../Web/public/assets/boardmap_logo.png" alt=""><span>BoardMap<small>SECURITY</small></span></a>
+    <div class="sidebar-context"><span class="context-mark">A</span><span><b>Account space</b><small>Owner access</small></span></div>
+    <nav class="dashboard-nav" aria-label="Dashboard navigation">
+              <div class="nav-group"><p>ACCOUNT</p>
+                      <button type="button" data-panel="overview"><span class="nav-glyph" aria-hidden="true">01</span><span>Account overview</span></button>
+                      <button type="button" data-panel="security"><span class="nav-glyph" aria-hidden="true">02</span><span>Account security</span></button>
+                      <button type="button" data-panel="activity"><span class="nav-glyph" aria-hidden="true">03</span><span>Security activity</span></button>
+                      <button type="button" data-panel="profile"><span class="nav-glyph" aria-hidden="true">04</span><span>My profile</span></button>
+                  </div>
+              <div class="nav-group"><p>WORKSPACE</p>
+                      <button type="button" data-panel="owner-listings"><span class="nav-glyph" aria-hidden="true">01</span><span>My listings</span></button>
+                      <button type="button" data-panel="owner-create"><span class="nav-glyph" aria-hidden="true">02</span><span>Create listing</span></button>
+                      <button type="button" data-panel="owner-inquiries"><span class="nav-glyph" aria-hidden="true">03</span><span>Inquiries</span></button>
+                      <button type="button" data-panel="notifications"><span class="nav-glyph" aria-hidden="true">04</span><span>Notifications</span></button>
+                  </div>
+          </nav>
+    <div class="sidebar-bottom">
+      <a href="/"><span class="nav-glyph" aria-hidden="true">↗</span> Public home</a>
+      <button id="logout" type="button"><span class="nav-glyph" aria-hidden="true">↪</span> Sign out</button>
+    </div>
+  </aside>
+
+  <main class="dashboard-main">
+    <header class="dashboard-topbar">
+      <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Toggle navigation" aria-expanded="true">☰</button>
+      <div class="topbar-title"><span>BOARDMAP-SECURITY</span><b>Your account</b></div>
+      <div class="topbar-tools"><button class="topbar-notify" id="notification-toggle" data-open-panel="notifications" type="button" aria-label="Open notifications">○<span id="notification-count" hidden></span></button><span class="topbar-date">November 26, 2026</span><button class="profile-menu-toggle" id="profile-menu-toggle" type="button" aria-expanded="false" aria-controls="profile-menu"><span class="profile-avatar">P</span><span class="profile-summary"><b>Preview Owner</b><small>Owner</small></span><span class="profile-chevron" aria-hidden="true">⌄</span></button><div class="profile-menu" id="profile-menu" hidden><p>Signed in as Owner</p><button type="button" data-open-panel="profile">Profile &amp; security</button><button type="button" id="logout-menu">Sign out</button></div></div>
+    </header>
+    <div class="dashboard-content">
+      <div class="dashboard-notice" id="dashboard-status" role="status" aria-live="polite"></div>
+              <section class="dashboard-panel" id="panel-overview">
+          <div class="welcome-heading owner-welcome"><div><p class="eyebrow">PERSONAL ACCOUNT / OWNER</p><h1>Welcome back, Preview.</h1><p>Manage your account and keep your information secure.</p></div><span class="welcome-monogram">P</span></div>
+          <div class="account-facts" id="account-facts"><div class="loading-state">Loading your account details…</div></div>
+          <div class="dashboard-columns owner-columns"><article class="surface-panel security-status-panel"><div class="surface-heading"><div><p class="eyebrow">ACCOUNT PROTECTION</p><h2>Your security status</h2></div><span class="status-pill status-neutral" id="account-security-badge">Checking</span></div><div id="owner-security-status" class="status-list"><div class="loading-state">Checking your current session…</div></div><button class="text-button" data-open-panel="security" type="button">Review account security <span>→</span></button></article><article class="surface-panel quick-actions"><div class="surface-heading"><div><p class="eyebrow">QUICK ACTIONS</p><h2>Account shortcuts</h2></div></div><button data-open-panel="profile" type="button"><span>01</span><b>View my profile</b><i>→</i></button><button data-open-panel="security" type="button"><span>02</span><b>Change password</b><i>→</i></button><button data-open-panel="activity" type="button"><span>03</span><b>Security activity</b><i>→</i></button></article></div>
+          <article class="surface-panel activity-panel"><div class="surface-heading"><div><p class="eyebrow">RECENT ACCOUNT EVENTS</p><h2>Security activity</h2></div><span class="small-note">Your account only</span></div><div id="personal-activity" class="empty-state"><span>◷</span><p>Personal event history is not exposed by the current application service.</p></div></article>
+        </section>
+        <section class="dashboard-panel" id="panel-security" hidden><div class="panel-heading"><p class="eyebrow">PERSONAL ACCOUNT</p><h1>Account security</h1><p>Manage the credentials and recovery methods linked to your account.</p></div><div class="security-status-panel surface-panel"><div id="owner-security-status-detail" class="status-list"></div></div><div class="security-forms"><div class="surface-panel profile-forms"><form id="password-form" class="account-form"><h2>Change password</h2><label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label><label>New password<input type="password" name="new_password" minlength="8" maxlength="64" autocomplete="new-password" required></label><button class="primary">Update password</button></form><form id="security-questions-form" class="account-form"><h2>Recovery questions</h2><p>Answers are saved as keyed hashes. Confirm your password to make a change.</p><div id="security-question-fields"></div><label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label><button class="primary">Update recovery questions</button></form><div id="security-info" class="security-info-box"></div></div>
+</div></section>
+        <section class="dashboard-panel" id="panel-activity" hidden><div class="panel-heading"><p class="eyebrow">YOUR ACCOUNT ONLY</p><h1>Security activity</h1><p>Personal sign-in event history is not currently available from the application service.</p></div><div class="surface-panel empty-state"><span>◷</span><p>There are no personal security events available to display.</p></div></section>
+        <section class="dashboard-panel" id="panel-profile" hidden><div class="panel-heading"><p class="eyebrow">PERSONAL DETAILS</p><h1>My profile</h1></div><div class="surface-panel profile-forms"><form id="profile-form" class="account-form"><h2>Personal details</h2><label>Full name<input name="full_name" value="Preview Owner" required maxlength="152"></label><label>Contact number<input name="contact_number" value="" maxlength="32"></label><button class="primary">Save profile</button></form><form id="photo-form" enctype="multipart/form-data" class="account-form"><h2>Profile photo</h2><label>Choose a photo<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><div class="form-actions"><button class="primary">Upload photo</button><button id="remove-photo" type="button">Remove photo</button></div></form></div>
+</section>
+        <section class="dashboard-panel" id="panel-owner-listings" hidden><div class="panel-heading"><p class="eyebrow">BOARDMAP WORKSPACE</p><h1>My listings</h1></div><div id="owner-listings" class="content-grid"></div></section>
+        <section class="dashboard-panel" id="panel-owner-create" hidden><div class="panel-heading"><p class="eyebrow">BOARDMAP WORKSPACE</p><h1>Create listing</h1></div><form id="listing-form" class="surface-panel account-form listing-form"><label>Listing name<input name="name" maxlength="160" required></label><label>Location<input name="location" maxlength="240" required></label><label>Description<textarea name="description" maxlength="5000" required></textarea></label><label>Monthly price (PHP)<input name="price" type="number" min="1" step="0.01" required></label><label>Available rooms<input name="available_rooms" type="number" min="0" max="1000" required></label><label>Room type<input name="room_type" maxlength="40"></label><label>Amenities<textarea name="amenities" maxlength="10000"></textarea></label><label>House rules<textarea name="rules" maxlength="10000"></textarea></label><label>Curfew details<textarea name="curfew_details" maxlength="2000"></textarea></label><label>Safety features<textarea name="safety_features" maxlength="5000"></textarea></label><label>Utility details<textarea name="utility_details" maxlength="3000"></textarea></label><label>Gender policy<input name="gender_policy" maxlength="100"></label><label>Deposit terms<textarea name="deposit_terms" maxlength="3000"></textarea></label><label>Campus distance (km)<input name="campus_distance_km" type="number" min="0" step="0.1"></label><label>Map latitude<input name="latitude" type="number" min="-90" max="90" step="any"></label><label>Map longitude<input name="longitude" type="number" min="-180" max="180" step="any"></label><label>Listing photos<input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple></label><button class="primary">Submit for admin review</button></form>
+</section>
+        <section class="dashboard-panel" id="panel-owner-inquiries" hidden><div class="panel-heading"><p class="eyebrow">BOARDMAP WORKSPACE</p><h1>Inquiries</h1></div><div id="owner-inquiries"></div></section>
+        <section class="dashboard-panel" id="panel-notifications" hidden><div class="panel-heading"><p class="eyebrow">UPDATES</p><h1>Notifications</h1></div><div id="notifications" class="content-grid"></div></section>
+          </div>
+    <footer class="dashboard-footer"><span>BoardMap-Security</span><span>Account protection with clear controls.</span></footer>
+  </main>
+</div>
+</body>
+</html>
+
