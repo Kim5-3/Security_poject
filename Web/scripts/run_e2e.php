@@ -100,7 +100,7 @@ function reset_db(): void {
     if (!str_contains((string)config('db_dsn'), '_test')) { throw new RuntimeException('not a test database'); }
     $root = new PDO((string)config('db_dsn'), 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $root->exec('SET FOREIGN_KEY_CHECKS = 0');
-    foreach (['activity_log','security_flags','ip_blocks','login_state','otp_codes','password_resets','password_history','auth_answers','users'] as $t) { $root->exec("TRUNCATE TABLE $t"); }
+    foreach (['activity_log','security_flags','ip_blocks','login_state','otp_codes','password_resets','password_history','auth_answers','boarding_house_photos','boarding_houses','users'] as $t) { $root->exec("TRUNCATE TABLE $t"); }
     $root->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
 
@@ -139,7 +139,7 @@ try {
     $t = csrf(http('GET', '/register', [], 'reg')['b']);
     $bad = http('POST', '/register', ['csrf_token' => $t, 'id_number' => '1234', 'first_name' => 'A', 'family_name' => 'B',
         'birthdate' => date('Y-m-d', strtotime('-10 years')), 'email' => 'nope', 'username' => 'ab', 'password' => 'short',
-        'password_confirm' => 'short', 'contact_number' => '123', 'account_type' => 'Renter', 'privacy_consent' => '1',
+        'password_confirm' => 'short', 'contact_number' => '123', 'account_type' => 'Renter', 'id_expiry_date' => date('Y-m-d', strtotime('+2 years')), 'affiliation' => 'CSU Cabadbaran', 'privacy_consent' => '1',
         'street' => 'x', 'barangay' => 'x', 'city' => 'x', 'province' => 'x', 'country' => 'Philippines', 'zip_code' => '8600',
         'question_1' => '1', 'answer_1' => 'Blue', 'question_2' => '2', 'answer_2' => 'Green', 'question_3' => '3', 'answer_3' => 'Red',
         'captcha' => captcha('register', 'reg')], 'reg');
@@ -152,7 +152,7 @@ try {
     $ok = http('POST', '/register', ['csrf_token' => $t, 'id_number' => $uid, 'first_name' => 'Test', 'middle_name' => 'Middle',
         'family_name' => 'User', 'name_extension' => '', 'birthdate' => date('Y-m-d', strtotime('-30 years')),
         'street' => '123 Street', 'barangay' => 'Uno', 'city' => 'Butuan', 'province' => 'Agusan', 'country' => 'Philippines',
-        'zip_code' => '8600', 'contact_number' => '09171234567', 'account_type' => 'Renter',
+        'zip_code' => '8600', 'contact_number' => '09171234567', 'account_type' => 'Renter', 'id_expiry_date' => date('Y-m-d', strtotime('+2 years')), 'affiliation' => 'CSU Cabadbaran',
         'email' => $mail, 'username' => $uname,
         'password' => $pw, 'password_confirm' => $pw, 'question_1' => '1', 'answer_1' => 'Blue', 'question_2' => '2',
         'answer_2' => 'Green', 'question_3' => '3', 'answer_3' => 'Red', 'privacy_consent' => '1',
@@ -234,7 +234,7 @@ try {
     $dupPost = ['csrf_token' => $t, 'id_number' => $uid, 'first_name' => 'Test', 'middle_name' => 'Middle',
         'family_name' => 'User', 'name_extension' => '', 'birthdate' => date('Y-m-d', strtotime('-30 years')),
         'street' => '123 Street', 'barangay' => 'Uno', 'city' => 'Butuan', 'province' => 'Agusan', 'country' => 'Philippines',
-        'zip_code' => '8600', 'contact_number' => '09171234567', 'account_type' => 'Renter',
+        'zip_code' => '8600', 'contact_number' => '09171234567', 'account_type' => 'Renter', 'id_expiry_date' => date('Y-m-d', strtotime('+2 years')), 'affiliation' => 'CSU Cabadbaran',
         'email' => 'other' . $stamp . '@example.com',
         'username' => 'other' . $stamp, 'password' => $pw, 'password_confirm' => $pw, 'question_1' => '1', 'answer_1' => 'Blue',
         'question_2' => '2', 'answer_2' => 'Green', 'question_3' => '3', 'answer_3' => 'Red', 'privacy_consent' => '1',
@@ -261,7 +261,7 @@ try {
         'first_name' => 'Resend', 'middle_name' => 'Test', 'family_name' => 'User', 'name_extension' => '',
         'birthdate' => date('Y-m-d', strtotime('-25 years')), 'street' => '1 Street', 'barangay' => 'Dos', 'city' => 'Butuan',
         'province' => 'Agusan', 'country' => 'Philippines', 'zip_code' => '8600', 'contact_number' => '09171234567',
-        'account_type' => 'Renter',
+        'account_type' => 'Renter', 'id_expiry_date' => date('Y-m-d', strtotime('+2 years')), 'affiliation' => 'CSU Cabadbaran',
         'email' => $tu . '@example.com', 'username' => $tu, 'password' => $pw, 'password_confirm' => $pw,
         'question_1' => '1', 'answer_1' => 'Blue', 'question_2' => '2', 'answer_2' => 'Green', 'question_3' => '3',
         'answer_3' => 'Red', 'privacy_consent' => '1', 'captcha' => captcha('register', 'res')], 'res');
@@ -283,7 +283,7 @@ try {
     check('admin password step ok', $as1['s'] === 303 && str_contains($as1['l'], '/verify-otp'), 'status ' . $as1['s']);
     $op = http('GET', '/verify-otp', [], 'adm');
     $as2 = http('POST', '/verify-otp', ['csrf_token' => csrf($op['b']), 'action' => 'verify', 'otp' => codes($admMail, 'log-in code')], 'adm');
-    check('admin lands on the dashboard', $as2['s'] === 303 && str_contains($as2['l'], '/admin/dashboard'), 'status ' . $as2['s'] . ' ' . $as2['l']);
+    check('admin lands on the admin dashboard', $as2['s'] === 303 && $as2['l'] === '/admin', 'status ' . $as2['s'] . ' ' . $as2['l']);
     $dash = http('GET', '/admin/dashboard', [], 'adm');
     check('dashboard page 200', $dash['s'] === 200);
     $api = http('GET', '/admin/api/dashboard', [], 'adm');

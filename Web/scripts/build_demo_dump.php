@@ -25,7 +25,7 @@ declare(strict_types=1);
  */
 require __DIR__ . '/lib/e2e_helpers.php';
 
-const DEMO_TABLES = ['users', 'auth_answers', 'otp_codes', 'login_state', 'ip_blocks', 'password_history', 'password_resets', 'activity_log', 'security_flags'];
+const DEMO_TABLES = ['users', 'auth_answers', 'otp_codes', 'login_state', 'ip_blocks', 'password_history', 'password_resets', 'activity_log', 'security_flags', 'boarding_houses', 'boarding_house_photos'];
 const MYSQLDUMP = 'C:/xampp/mysql/bin/mysqldump.exe';
 $out = dirname(__DIR__) . '/database/boardmap_security_dump.sql';
 
@@ -87,12 +87,46 @@ $login = function (string $uname, string $email, string $pw, string $who): bool 
     login_post($uname, $pw, $who);
     $op = http('GET', '/verify-otp', [], $who);
     $r = http('POST', '/verify-otp', ['csrf_token' => csrf($op['b']), 'action' => 'verify', 'otp' => codes($email, 'log-in')], $who);
-    return str_contains($r['l'], '/account') || str_contains($r['l'], '/admin/dashboard');
+    return $r['l'] === '/account' || $r['l'] === '/admin';
 };
 foreach ($users as $i => $u) { must($login($u['username'], $u['email'], $firstPassword, "s$i"), "log-in of {$u['username']}"); }
 must($login('demoadmin', 'demoadmin@example.com', $firstPassword, 'adm'), 'admin log-in');
 http('GET', '/admin/dashboard', [], 'adm');                      // ADMIN_VIEWED_DASHBOARD
 http('GET', '/admin/dashboard', [], 's0');                       // a normal user is refused: ADMIN_ACCESS_DENIED
+
+// ---- 3b. Owners submit boarding houses; the admin reviews them ------------
+step('owners submit 6 boarding houses with photos; the admin approves 4 and rejects 1');
+foreach (glob(listing_upload_dir() . '/*.jpg') ?: [] as $f) { @unlink($f); }   // test folder only (BMS_ENV=test)
+$img = dirname(__DIR__) . '/public/images/';
+$demoHouses = [
+    // [owner session, name, address, price, rooms, available, amenities, photos, decision]
+    ['s1', 'Villa Rosa Boarding House', 'P-3 Rizal Street, Barangay 5 (Poblacion), Cabadbaran City', 3500, 10, 4, ['wifi', 'water', 'own_cr', 'cctv'], ['cabadbaran-hero.jpg', 'hero-house-city.jpg'], 'approve'],
+    ['s1', 'Casa Mia Dormitory', 'Purok 2, Barangay Comagascas, Cabadbaran City', 2500, 16, 6, ['wifi', 'shared_cr', 'kitchen', 'laundry'], ['hero-house-city.jpg'], 'approve'],
+    ['s1', 'Greenview Ladies Dorm', 'Purok 5, Barangay Mabini, Cabadbaran City', 2800, 8, 8, ['wifi', 'water', 'study', 'cctv'], ['neon-city-home.jpg'], 'pending'],
+    ['s3', 'Sunrise Student Residences', 'A. Mabini Street, Barangay 11 (Poblacion), Cabadbaran City', 4200, 12, 3, ['wifi', 'aircon', 'own_cr', 'furnished', 'parking'], ['hero-house.png', 'cabadbaran-hero.jpg'], 'approve'],
+    ['s3', 'Riverside Bedspace', 'Purok 1, Barangay La Union, Cabadbaran City', 1500, 6, 2, ['water', 'shared_cr'], ['neon-city-home.jpg'], 'reject'],
+    ['s3', 'Del Pilar Family Rooms', 'M. H. del Pilar Street, Barangay 7 (Poblacion), Cabadbaran City', 5000, 5, 0, ['wifi', 'water', 'electricity', 'kitchen', 'parking'], ['cabadbaran-hero.jpg'], 'approve'],
+];
+foreach ($demoHouses as $k => [$who, $name, $address, $price, $rooms, $avail, $amen, $pics, $decision]) {
+    $files = [];
+    foreach ($pics as $j => $pic) { $files["photos[$j]"] = [$img . $pic, str_ends_with($pic, '.png') ? 'image/png' : 'image/jpeg', $pic]; }
+    $t = csrf(http('GET', '/owner/listings/new', [], $who)['b']);
+    $r = http_multipart('/owner/listings/new', [
+        'csrf_token' => $t, 'name' => $name, 'address' => $address, 'monthly_price' => (string)$price,
+        'description' => "$name is a clean, secure boarding house in Cabadbaran City, close to schools, the market and public transport.",
+        'total_rooms' => (string)$rooms, 'available_rooms' => (string)$avail, 'amenities' => $amen,
+        'house_rules' => "Curfew at 10 PM.\nNo smoking inside the house.\nVisitors are welcome until 8 PM in the receiving area.\nKeep the common areas clean.",
+        'contact_phone' => '0917' . (5550001 + $k), 'contact_email' => strtolower(str_replace(' ', '', $name)) . '@example.com',
+    ], $files, $who);
+    must($r['s'] === 303, "listing $name (status {$r['s']})");
+    $hid = (int)q('SELECT id FROM boarding_houses WHERE name = ?', [$name])[0]['id'];
+    if ($decision !== 'pending') {
+        $t = csrf(http('GET', '/admin/approvals', [], 'adm')['b']);
+        http('POST', '/admin/listings/decision', ['csrf_token' => $t, 'id' => $hid, 'decision' => $decision,
+            'reason' => $decision === 'reject' ? 'Please upload clear photos of the actual rooms and the comfort room, and add the exact purok.' : ''], 'adm');
+        must(q('SELECT status FROM boarding_houses WHERE id = ?', [$hid])[0]['status'] === ($decision === 'approve' ? 'approved' : 'rejected'), "decision on $name");
+    }
+}
 
 // ---- 4. Forgot Password -> question -> reset OTP -> Change Password -------
 step('running Forgot Password end to end for the 5 users');

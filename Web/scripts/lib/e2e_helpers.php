@@ -67,7 +67,8 @@ function reg_payload(array $o = []): array {
     return array_merge(['id_number' => '77' . random_int(10, 99) . '-' . random_int(1000, 9999), 'first_name' => 'Maria', 'middle_name' => '',
         'family_name' => 'Santos', 'name_extension' => '', 'birthdate' => date('Y-m-d', strtotime('-25 years')), 'street' => '12 Rizal Street',
         'barangay' => 'Doongan', 'city' => 'Butuan', 'province' => 'Agusan', 'country' => 'Philippines', 'zip_code' => '8600',
-        'contact_number' => '09171234567', 'account_type' => 'Renter', 'email' => $u . '@example.com', 'username' => $u,
+        'contact_number' => '09171234567', 'account_type' => 'Renter',
+        'id_expiry_date' => date('Y-m-d', strtotime('+3 years')), 'affiliation' => 'CSU Cabadbaran', 'email' => $u . '@example.com', 'username' => $u,
         'password' => 'Strong#Pass123', 'password_confirm' => 'Strong#Pass123', 'question_1' => '1', 'answer_1' => 'Blue',
         'question_2' => '4', 'answer_2' => 'Green', 'question_3' => '8', 'answer_3' => 'Red', 'privacy_consent' => '1'], $o);
 }
@@ -88,3 +89,36 @@ function verified_user(string $who): array {
     http('POST', '/verify-otp', ['csrf_token' => csrf($op['b']), 'action' => 'verify', 'otp' => codes($d['email'], 'Verify')], $who);
     return $d;
 }
+
+/** multipart/form-data POST (file uploads). $files: [fieldName => [path, mime, uploadName], ...] with fieldName like "photos[0]". */
+function http_multipart(string $p, array $fields, array $files, string $who): array {
+    global $BASE, $TMP;
+    $jar = $TMP . '/' . $who . '.jar';
+    if (!is_file($jar)) { file_put_contents($jar, ''); }
+    $body = [];
+    $flat = static function (array $a, string $prefix = '') use (&$flat, &$body): void {
+        foreach ($a as $k => $v) { $key = $prefix === '' ? (string)$k : $prefix . '[' . $k . ']'; is_array($v) ? $flat($v, $key) : $body[$key] = (string)$v; }
+    };
+    $flat($fields);
+    foreach ($files as $name => [$path, $mime, $upName]) { $body[$name] = new CURLFile($path, $mime, $upName); }
+    $ch = curl_init($BASE . $p);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $body, CURLOPT_COOKIEJAR => $jar, CURLOPT_COOKIEFILE => $jar, CURLOPT_TIMEOUT => 60, CURLOPT_USERAGENT => 'BMS-AUDIT']);
+    $raw = (string)curl_exec($ch);
+    $st = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $hs = (int)curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+    $head = substr($raw, 0, $hs);
+    return ['s' => $st, 'b' => substr($raw, $hs), 'h' => $head, 'l' => preg_match('/^Location:\s*(.+)$/mi', $head, $mm) ? trim($mm[1]) : ''];
+}
+
+/** Registers, verifies and fully signs in (password + CAPTCHA + OTP) a new account. Returns the payload. */
+function signed_in_user(string $who, array $over = []): array {
+    $d = reg_payload($over); register($d, $who);
+    $op = http('GET', '/verify-otp', [], $who);
+    http('POST', '/verify-otp', ['csrf_token' => csrf($op['b']), 'action' => 'verify', 'otp' => codes($d['email'], 'Verify')], $who);
+    clear_throttles();
+    login_post($d['username'], $d['password'], $who);
+    $op = http('GET', '/verify-otp', [], $who);
+    http('POST', '/verify-otp', ['csrf_token' => csrf($op['b']), 'action' => 'verify', 'otp' => codes($d['email'], 'log-in')], $who);
+    return $d;
+}
+

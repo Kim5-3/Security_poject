@@ -44,6 +44,17 @@ try {
     check('T5', 'duplicate username refused', field_error_text($r['b'], 'username') === 'This username is already taken.', field_error_text($r['b'], 'username'));
     $r = register(reg_payload(['username' => strtoupper($first['username'])]), 'r3');
     check('T5b', 'duplicate username in different case refused', field_error_text($r['b'], 'username') === 'This username is already taken.', field_error_text($r['b'], 'username'));
+    // System fields 3 and 4 (handout 2.1 / 4.2): date + free text
+    $sf = fn (array $o, string $field) => field_error_text(register(reg_payload($o), 'sf')['b'], $field);
+    check('SF1', 'Valid ID Expiration Date is required', $sf(['id_expiry_date' => ''], 'id_expiry_date') === 'Valid ID Expiration Date is required.');
+    check('SF2', 'expired ID refused', $sf(['id_expiry_date' => date('Y-m-d', strtotime('-1 day'))], 'id_expiry_date') === 'Your valid ID is already expired. Please use an ID that has not expired.');
+    check('SF3', 'impossible date refused', $sf(['id_expiry_date' => '2030-02-31'], 'id_expiry_date') === 'Please enter a valid date for the Valid ID Expiration Date.');
+    check('SF4', 'date more than 15 years ahead refused', $sf(['id_expiry_date' => date('Y-m-d', strtotime('+16 years'))], 'id_expiry_date') === 'Valid ID Expiration Date cannot be more than 15 years from today.');
+    check('SF5', 'School / Workplace / Business is required', $sf(['affiliation' => '   '], 'affiliation') === 'School / Workplace / Business is required.');
+    check('SF6', 'School / Workplace / Business refuses HTML and symbols', $sf(['affiliation' => '<b>CSU</b>'], 'affiliation') === "School / Workplace / Business may only use letters, numbers, spaces and . , ' & ( ) / -");
+    check('SF7', 'School / Workplace / Business over 100 chars refused', $sf(['affiliation' => str_repeat('a', 101)], 'affiliation') === 'School / Workplace / Business must be 2 to 100 characters.');
+    $srow = q('SELECT id_expiry_date, affiliation FROM users WHERE username = ?', [$first['username']])[0] ?? null;
+    check('SF8', 'both fields saved on a valid registration', $srow && $srow['id_expiry_date'] === $first['id_expiry_date'] && $srow['affiliation'] === 'CSU Cabadbaran');
     $row = q('SELECT password_hash FROM users WHERE username = ?', [$first['username']])[0] ?? null;
     check('S-hash', 'password stored as Argon2id hash, not plain text', $row && str_starts_with($row['password_hash'], '$argon2id$') && !str_contains($row['password_hash'], 'Strong#Pass123'));
     $ans = q('SELECT answer_hash FROM auth_answers a JOIN users u ON u.id_number = a.user_id WHERE u.username = ?', [$first['username']]);
@@ -205,6 +216,22 @@ try {
 } catch (Throwable $e) {
     echo 'ERROR ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() . "\n";
 }
+// Monitoring pattern 4: off-hours log-in (12:00-5:00 AM PHT). A 2:30 AM log-in
+// inside the last 24 hours must be flagged; a 6:00 AM one must not.
+$night = strtotime(date('Y-m-d 02:30:00'));
+if ($night > time()) { $night -= 86400; }
+$morning = strtotime(date('Y-m-d 06:00:00'));
+if ($morning > time()) { $morning -= 86400; }
+$nu = 'nightowl' . date('His');
+$mu = 'earlybird' . date('His');
+foreach ([[$nu, $night], [$mu, $morning]] as [$who, $at]) {
+    x("INSERT INTO activity_log (event_type, username_typed, user_id, ip_address, user_agent, details, created_at) VALUES ('LOGIN_SUCCESS', ?, NULL, '192.0.2.44', 'BMS-AUDIT', 'off-hours test', ?)", [$who, date('Y-m-d H:i:s', $at)]);
+}
+$monitorOut = (string)shell_exec('"' . PHP_BINARY . '" ' . escapeshellarg(__DIR__ . '/monitor.php') . ' 2>&1');
+$flags = array_column(q("SELECT target FROM security_flags WHERE pattern = 'Off-hours log-in'"), 'target');
+check('M4', 'monitor flags a 2:30 AM log-in as off-hours', in_array($nu, $flags, true), $monitorOut === '' ? 'no monitor output' : '');
+check('M4b', 'monitor does not flag a 6:00 AM log-in', !in_array($mu, $flags, true));
+
 clear_throttles();
 $p = count(array_filter($R, fn($r) => $r[2])); $f = count($R) - $p;
 echo "\n$p passed, $f failed\n";
