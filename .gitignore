@@ -38,3 +38,6 @@ Backend/.local_demo_mail_error.log
 Backend/.local_api.log
 Backend/.local_api_error.log
 Backend/.pytest_*/
+
+# Printable submission: contains test-account emails, keep it local (repo is public)
+/docs/FINAL_SUBMISSION.pdf
