@@ -26,9 +26,9 @@ This note lists which registration fields are **personal information (PI)** or *
 
 ## Data minimisation
 
-- The form collects only the core fields required by the handout plus four BoardMap fields.
-- Two of the four BoardMap fields are optional.
-- No photos, government ID images or payment data are collected.
+- The form collects only the core fields required by the handout plus four BoardMap system fields, all required.
+- For the valid ID, only its expiration date is kept: never the ID number or a picture of the ID.
+- No payment data is collected. The only photos are boarding-house photos that owners upload for their listings; they are re-encoded, stored outside the web root and shown only to signed-in users after approval.
 
 ## Retention
 

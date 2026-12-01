@@ -100,7 +100,7 @@ The same rules are implemented in PHP (`password_strength()` in [`validation.php
 
 ## 7. Should the app's database account be allowed to delete log rows? (handout 13.3)
 
-**Decision: No.** The application connects as `boardmap_app`, which is granted only `SELECT, INSERT` on `activity_log` and `security_flags` (see [`database/grants.sql`](../Web/database/grants.sql)). No table has `DELETE`.
+**Decision: No.** The application connects as `boardmap_app`, which is granted only `SELECT, INSERT` on `activity_log` and `security_flags` (see [`database/grants.sql`](../Web/database/grants.sql)). The account has no `DELETE` on any security table; the only tables where it may delete are the two listing tables, so an owner can delete their own boarding house (section 12).
 
 **Reason.**
 - The log is the evidence of an attack.
@@ -155,7 +155,7 @@ Running it often creates no duplicate flags: the `UNIQUE (pattern, target, flag_
 - A new random 12-byte IV for every value.
 - A 16-byte authentication tag, which detects any change to the stored ciphertext.
 - Stored as `base64(IV | tag | ciphertext)`, so the database shows unreadable text.
-- It is decrypted only on the owner's own Account page.
+- It is decrypted only on the owner's own My Profile page.
 
 ## 11. Other decisions worth explaining
 
