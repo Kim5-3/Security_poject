@@ -4,7 +4,7 @@ IT 107 Information Assurance and Security 1 · Final Laboratory Project · Carag
 
 | | |
 |---|---|
-| **Student** | Kim L. Embarace |
+| **Student** | Kim L. Embarnace |
 | **System name (prospect name)** | BoardMap Security |
 | **Who uses it** | Renters (students and workers) looking for a boarding house in Cabadbaran City, and boarding-house owners who list rooms. An administrator approves listings and monitors security. |
 | **What it stores** | Each account holder's full name, birthdate and age, home address, email, username, password (hashed), three security questions with hashed answers, contact number (encrypted), account type, valid ID expiration date and school / workplace / business. Owners' boarding house listings (name, address, price, rooms, amenities, rules, contact, photos). It also keeps the security activity log of log-ins, failures and lockouts. |
