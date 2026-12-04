@@ -219,33 +219,123 @@
     });
   }
 
-  // On submit: run every rule; if something is wrong, show it and jump to the first error.
-  var form = $('register-form');
-  if (form) {
-    form.addEventListener('submit', function (event) {
-      var firstBad = null;
-      Object.keys(rules).forEach(function (name) {
-        var input = $(name);
-        if (!input) return;
-        var msg = rules[name](input.value.trim());
-        showError(name, msg);
-        if (msg && !firstBad) firstBad = input;
-      });
-      var consent = $('privacy_consent');
-      if (consent && !consent.checked) {
-        showError('privacy_consent', 'You must agree to the Privacy Notice to register.');
-        if (!firstBad) firstBad = consent;
-      } else { showError('privacy_consent', ''); }
-      var pw = $('password');
-      if (pw && window.passwordStrength && window.passwordStrength(pw.value, username ? username.value : '') === 'Weak') {
-        showError('password', pw.value.length < PASSWORD_MIN ? 'Password must be at least ' + PASSWORD_MIN + ' characters.' : 'Password is too weak. Use at least 3 of: upper case, lower case, number, symbol - and avoid your username.');
-        if (!firstBad) firstBad = pw;
-      }
-      if (firstBad) {
-        event.preventDefault();
-        firstBad.focus();
-        firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+  // Runs every check that belongs inside `scope` (one step, or the whole form),
+  // shows the messages, and returns the first field that is wrong (or null).
+  function validateWithin(scope) {
+    var firstBad = null;
+    function inScope(el) { return el && scope.contains(el); }
+    function flag(el) { if (!firstBad) firstBad = el; }
+
+    Object.keys(rules).forEach(function (name) {
+      var input = $(name);
+      if (!inScope(input)) return;
+      var msg = rules[name](input.value.trim());
+      showError(name, msg);
+      if (msg) flag(input);
     });
+    selects.forEach(function (s) {
+      if (!inScope(s)) return;
+      showError(s.name, s.value === '' ? 'Please choose a question.' : '');
+      if (s.value === '') flag(s);
+    });
+    var pw = $('password');
+    if (inScope(pw)) {
+      if (window.passwordStrength && window.passwordStrength(pw.value, username ? username.value : '') === 'Weak') {
+        showError('password', pw.value.length < PASSWORD_MIN ? 'Password must be at least ' + PASSWORD_MIN + ' characters.' : 'Password is too weak. Use at least 3 of: upper case, lower case, number, symbol - and avoid your username.');
+        flag(pw);
+      }
+      var again = $('password_confirm');
+      if (again) {
+        var againMsg = again.value === '' ? 'Please re-enter your password.' : (again.value !== pw.value ? 'Passwords do not match.' : '');
+        showError('password_confirm', againMsg);
+        if (againMsg) flag(again);
+      }
+    }
+    var consent = $('privacy_consent');
+    if (inScope(consent)) {
+      if (!consent.checked) {
+        showError('privacy_consent', 'You must agree to the Privacy Notice to register.');
+        flag(consent);
+      } else { showError('privacy_consent', ''); }
+    }
+    return firstBad;
   }
+
+  var form = $('register-form');
+  if (!form) return;
+
+  // ---- Step-by-step wizard -------------------------------------------------
+  // One section at a time: Personal -> Address -> BoardMap -> Account ->
+  // Questions -> Verify. "Next" only moves on when the current step is valid.
+  // Without JavaScript none of this runs and the whole form shows at once.
+  var steps = Array.prototype.slice.call(form.querySelectorAll('.form-section'));
+  var stepper = $('reg-stepper');
+  var backBtn = $('step-back'), nextBtn = $('step-next'), submitBtn = $('step-submit');
+  var wizard = steps.length > 1 && nextBtn && backBtn && submitBtn;
+  var current = 0;
+
+  function showStep(index, focusFirst) {
+    current = Math.max(0, Math.min(index, steps.length - 1));
+    steps.forEach(function (s, i) { s.hidden = i !== current; });
+    if (stepper) {
+      Array.prototype.forEach.call(stepper.children, function (li, i) {
+        li.classList.toggle('is-done', i < current);
+        li.classList.toggle('is-current', i === current);
+        if (i === current) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      });
+    }
+    var last = current === steps.length - 1;
+    backBtn.hidden = current === 0;
+    nextBtn.hidden = last;
+    submitBtn.hidden = !last;
+    var scroller = form.querySelector('.register-scroll');
+    if (scroller) scroller.scrollTop = 0;
+    if (focusFirst) {
+      var first = steps[current].querySelector('input:not([type="hidden"]):not([readonly]):not([tabindex="-1"]), select');
+      if (first) first.focus({ preventScroll: true });
+    }
+  }
+
+  function stepOf(el) {
+    for (var i = 0; i < steps.length; i++) { if (steps[i].contains(el)) return i; }
+    return -1;
+  }
+
+  function goNext() {
+    var bad = validateWithin(steps[current]);
+    if (bad) { bad.focus(); return; }
+    showStep(current + 1, true);
+  }
+
+  if (wizard) {
+    form.classList.add('is-wizard');
+    steps.forEach(function (s, i) {
+      var legend = s.querySelector('legend');
+      if (legend) legend.setAttribute('data-eyebrow', 'Step ' + (i + 1) + ' of ' + steps.length);
+    });
+    if (stepper) stepper.hidden = false;
+    nextBtn.addEventListener('click', goNext);
+    backBtn.addEventListener('click', function () { showStep(current - 1, true); });
+    // After a server-side rejection, open the first step that has an error.
+    var serverBad = form.querySelector('.is-invalid, [aria-invalid="true"]');
+    var start = serverBad ? stepOf(serverBad) : 0;
+    showStep(start < 0 ? 0 : start, false);
+  }
+
+  // On submit: run every rule; if something is wrong, show it and jump to the first error.
+  form.addEventListener('submit', function (event) {
+    // Enter key on an earlier step means "Next", not "Create Account".
+    if (wizard && current < steps.length - 1) {
+      event.preventDefault();
+      goNext();
+      return;
+    }
+    var firstBad = validateWithin(form);
+    if (firstBad) {
+      event.preventDefault();
+      if (wizard) showStep(stepOf(firstBad), false);
+      firstBad.focus();
+      if (!wizard) firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
 })();

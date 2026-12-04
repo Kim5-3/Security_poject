@@ -120,6 +120,13 @@ page_start('Create your account', ['nav' => 'register', 'brand_icon' => '/images
       <section class="register-panel" aria-label="BoardMap registration form">
         <form class="register-form" method="post" action="/register" novalidate id="register-form">
           <?= csrf_field() ?>
+          <!-- Step indicator. Hidden until register.js turns the form into a
+               step-by-step wizard; with JavaScript off every section shows at once. -->
+          <ol class="reg-stepper" id="reg-stepper" hidden>
+            <?php foreach (['Personal', 'Address', 'BoardMap', 'Account', 'Questions', 'Verify'] as $n => $label): ?>
+              <li data-step="<?= $n ?>"><span class="step-dot"><?= $n + 1 ?></span><span class="step-label"><?= e($label) ?></span></li>
+            <?php endforeach; ?>
+          </ol>
           <div class="register-scroll">
           <?php if ($errors): ?>
             <div class="alert alert-error" role="alert">Please correct the highlighted fields below.</div>
@@ -128,52 +135,55 @@ page_start('Create your account', ['nav' => 'register', 'brand_icon' => '/images
           <!-- 1. Personal information -->
           <fieldset class="form-section" id="sec-personal">
             <legend><span class="section-no">1</span><span class="legend-text">Personal Information</span></legend>
+            <p class="step-intro">Tell us who you are. Use your name exactly as it appears on your valid ID.</p>
             <div class="reg-grid">
-              <div class="field ico ico-id col-2">
+              <div class="field ico ico-id col-6">
                 <?= field_label('id_number', 'ID Number', true) ?>
                 <input id="id_number" name="id_number" type="text" inputmode="numeric" placeholder="xxxx-xxxx" maxlength="9" value="<?= e($o('id_number')) ?>"<?= field_state('id_number', $errors) ?>>
                 <?= field_error('id_number', $errors) ?>
               </div>
-              <div class="field ico ico-user col-2 row-start">
+              <div class="field ico ico-user col-3">
                 <?= field_label('first_name', 'First Name', true) ?>
                 <input id="first_name" name="first_name" type="text" autocomplete="given-name" maxlength="<?= NAME_MAX ?>" placeholder="Enter first name" value="<?= e($o('first_name')) ?>"<?= field_state('first_name', $errors) ?>>
                 <?= field_error('first_name', $errors) ?>
               </div>
-              <div class="field ico ico-user col-2">
+              <div class="field ico ico-user col-3">
                 <?= field_label('middle_name', 'Middle Name', false) ?>
                 <input id="middle_name" name="middle_name" type="text" autocomplete="additional-name" maxlength="<?= NAME_MAX ?>" placeholder="Enter middle name" value="<?= e($o('middle_name')) ?>"<?= field_state('middle_name', $errors) ?>>
                 <?= field_error('middle_name', $errors) ?>
               </div>
-              <div class="field ico ico-user col-2">
+              <div class="field ico ico-user col-3">
                 <?= field_label('family_name', 'Family Name', true) ?>
                 <input id="family_name" name="family_name" type="text" autocomplete="family-name" maxlength="<?= NAME_MAX ?>" placeholder="Enter family name" value="<?= e($o('family_name')) ?>"<?= field_state('family_name', $errors) ?>>
                 <?= field_error('family_name', $errors) ?>
               </div>
-              <div class="field ico-plain col-2 row-start">
+              <div class="field col-3">
                 <?= field_label('name_extension', 'Name Extension', false) ?>
-                <select id="name_extension" name="name_extension"<?= field_state('name_extension', $errors) ?>>
-                  <option value="">None</option>
-                  <?php foreach (NAME_EXTENSION_OPTIONS as $ext): ?>
-                    <option value="<?= e($ext) ?>"<?= selected($o('name_extension'), $ext) ?>><?= e($ext) ?></option>
-                  <?php endforeach; ?>
-                  <option value="Other"<?= selected($o('name_extension'), 'Other') ?>>Other</option>
-                </select>
+                <div class="ext-pair">
+                  <select id="name_extension" name="name_extension"<?= field_state('name_extension', $errors) ?>>
+                    <option value="">None</option>
+                    <?php foreach (NAME_EXTENSION_OPTIONS as $ext): ?>
+                      <option value="<?= e($ext) ?>"<?= selected($o('name_extension'), $ext) ?>><?= e($ext) ?></option>
+                    <?php endforeach; ?>
+                    <option value="Other"<?= selected($o('name_extension'), 'Other') ?>>Other</option>
+                  </select>
+                  <div class="ext-other" id="ext-other-field"<?= $o('name_extension') === 'Other' ? '' : ' hidden' ?>>
+                    <label for="name_extension_other" class="sr-only">Other extension</label>
+                    <input id="name_extension_other" name="name_extension_other" type="text" maxlength="4" placeholder="I, II, III" value="<?= e($o('name_extension_other')) ?>"<?= field_state('name_extension_other', $errors) ?>>
+                  </div>
+                </div>
                 <?= field_error('name_extension', $errors) ?>
-              </div>
-              <div class="field col-2" id="ext-other-field"<?= $o('name_extension') === 'Other' ? '' : ' hidden' ?>>
-                <?= field_label('name_extension_other', 'Other extension', false) ?>
-                <input id="name_extension_other" name="name_extension_other" type="text" maxlength="4" placeholder="I, II, III" value="<?= e($o('name_extension_other')) ?>"<?= field_state('name_extension_other', $errors) ?>>
                 <?= field_error('name_extension_other', $errors) ?>
               </div>
-              <div class="field ico ico-calendar col-2 row-start">
+              <div class="field ico ico-calendar col-3">
                 <?= field_label('birthdate', 'Birthdate', true) ?>
                 <input id="birthdate" name="birthdate" type="date" max="<?= e($maxBirth) ?>" value="<?= e($o('birthdate')) ?>"<?= field_state('birthdate', $errors) ?>>
                 <?= field_error('birthdate', $errors) ?>
               </div>
-              <div class="field ico ico-hash col-2">
+              <div class="field ico ico-hash col-3">
                 <label for="age">Age</label>
                 <input id="age" type="text" readonly tabindex="-1" placeholder="Auto-calculated">
-                <p class="age-note"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M8 7.2v4.1M8 5.1v.1" stroke-linecap="round"/></svg>Calculated from your birthdate. The server calculates it again.</p>
+                <p class="age-note"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M8 7.2v4.1M8 5.1v.1" stroke-linecap="round"/></svg>From your birthdate. The server checks it again.</p>
               </div>
             </div>
           </fieldset>
@@ -181,6 +191,7 @@ page_start('Create your account', ['nav' => 'register', 'brand_icon' => '/images
           <!-- 2. Address -->
           <fieldset class="form-section" id="sec-address">
             <legend><span class="section-no">2</span><span class="legend-text">Address</span></legend>
+            <p class="step-intro">Your current home address. Use Title Case, for example: Agusan Del Norte.</p>
             <div class="reg-grid">
               <div class="field ico ico-pin col-3">
                 <?= field_label('street', 'Purok / Street', true) ?>
@@ -222,6 +233,7 @@ page_start('Create your account', ['nav' => 'register', 'brand_icon' => '/images
           <!-- 3. BoardMap details -->
           <fieldset class="form-section" id="sec-boardmap">
             <legend><span class="section-no">3</span><span class="legend-text">BoardMap Details</span></legend>
+            <p class="step-intro">How we can reach you, and the valid ID you will present.</p>
             <div class="reg-grid">
               <div class="field ico ico-phone col-3">
                 <?= field_label('contact_number', 'Contact Number', true) ?>
@@ -245,7 +257,7 @@ page_start('Create your account', ['nav' => 'register', 'brand_icon' => '/images
               </div>
               <div class="field ico ico-city col-3">
                 <?= field_label('affiliation', 'School / Workplace / Business', true) ?>
-                <input id="affiliation" name="affiliation" type="text" maxlength="<?= AFFILIATION_MAX ?>" autocomplete="organization" placeholder="e.g. CSU Cabadbaran or Villa Rosa Boarding" value="<?= e($o('affiliation')) ?>"<?= field_state('affiliation', $errors) ?>>
+                <input id="affiliation" name="affiliation" type="text" maxlength="<?= AFFILIATION_MAX ?>" autocomplete="organization" placeholder="e.g. CSU Cabadbaran" value="<?= e($o('affiliation')) ?>"<?= field_state('affiliation', $errors) ?>>
                 <?= field_error('affiliation', $errors) ?>
               </div>
             </div>
@@ -254,6 +266,7 @@ page_start('Create your account', ['nav' => 'register', 'brand_icon' => '/images
           <!-- 4. Account -->
           <fieldset class="form-section" id="sec-account">
             <legend><span class="section-no">4</span><span class="legend-text">Account &amp; Password</span></legend>
+            <p class="step-intro">You will use these to log in. Choose a strong password you do not use anywhere else.</p>
             <div class="reg-grid">
               <div class="field ico ico-mail col-3">
                 <?= field_label('email', 'Email', true) ?>
@@ -308,6 +321,7 @@ page_start('Create your account', ['nav' => 'register', 'brand_icon' => '/images
           <!-- 6. Consent and CAPTCHA -->
           <fieldset class="form-section" id="sec-consent">
             <legend><span class="section-no">6</span><span class="legend-text">Privacy &amp; Verification</span></legend>
+            <p class="step-intro">Last step: agree to the Privacy Notice and type the characters you see in the image.</p>
             <div class="consent-captcha">
               <div class="consent-wrap">
                 <div class="consent-box<?= isset($errors['privacy_consent']) ? ' is-invalid' : '' ?>">
@@ -329,7 +343,15 @@ page_start('Create your account', ['nav' => 'register', 'brand_icon' => '/images
           </div><!-- /register-scroll -->
 
           <div class="form-actions">
-            <button type="submit" class="btn btn-register btn-lg" data-loading-text="Creating account...">
+            <button type="button" class="btn btn-step-back" id="step-back" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+              <span>Back</span>
+            </button>
+            <button type="button" class="btn btn-register btn-step-next" id="step-next" hidden>
+              <span>Next</span>
+              <span class="btn-end" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+            </button>
+            <button type="submit" id="step-submit" class="btn btn-register btn-lg" data-loading-text="Creating account...">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="7.6" r="4" fill="currentColor"/><path d="M2.6 20.4c.8-4.1 3.6-6.4 6.9-6.4s6.1 2.3 6.9 6.4Z" fill="currentColor"/><path d="M19 8.4v6M16 11.4h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               <span>Create Account</span>
               <span class="btn-end" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>

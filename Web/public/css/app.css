@@ -569,6 +569,65 @@ body.page-register::after {
 .page-register .btn-register > svg:first-of-type { position: static; width: 24px; height: 24px; }
 .page-register .btn-register .btn-end { right: 16px; width: 26px; height: 26px; background: none; }
 
+/* Step-by-step wizard (register.js adds .is-wizard; without JS the whole form shows) */
+.page-register .reg-stepper { display: flex; align-items: flex-start; gap: 0; margin: 0; padding: 18px 36px 4px; list-style: none; }
+.page-register .reg-stepper[hidden] { display: none; }
+.page-register .reg-stepper li { position: relative; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; color: #7F98B3; font-size: .74rem; font-weight: 600; text-align: center; }
+.page-register .reg-stepper li + li::before { content: ""; position: absolute; top: 13px; right: calc(50% + 18px); width: calc(100% - 36px); height: 2px; border-radius: 2px; background: rgba(120, 170, 230, .22); }
+.page-register .reg-stepper li.is-done::before, .page-register .reg-stepper li.is-current::before { background: linear-gradient(90deg, #3FE3F5, #2A9CFF); }
+.page-register .step-dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(120, 170, 230, .35); background: rgba(30, 52, 88, .62); color: #A9BFD6; font-size: .8rem; font-weight: 800; }
+.page-register .reg-stepper li.is-done .step-dot { border-color: transparent; background: rgba(63, 227, 245, .22); color: #7CF6FF; }
+.page-register .reg-stepper li.is-current { color: #F2F8FF; }
+.page-register .reg-stepper li.is-current .step-dot { border-color: transparent; color: #fff; background: radial-gradient(circle at 40% 30%, #7CF6FF 0%, #16C4F0 55%, #0E8CE0 100%); box-shadow: 0 0 16px -2px rgba(60, 220, 255, .9); }
+.page-register .step-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-register .reg-stepper li.is-done .step-dot { font-size: 0; }
+.page-register .reg-stepper li.is-done .step-dot::before { content: "\2713"; font-size: .9rem; }
+.register-form.is-wizard .register-scroll { padding-top: 18px; }
+/* The card hugs the current step instead of stretching to the bottom of the
+   screen; it only reaches full height (and scrolls) if a step is that tall. */
+.register-form.is-wizard { flex: 0 1 auto; }
+.register-form.is-wizard .register-scroll { flex: 0 1 auto; }
+.page-register .register-form.is-wizard .register-scroll { padding-bottom: 18px; }
+.register-form.is-wizard .form-section[hidden] { display: none; }
+.page-register .register-form.is-wizard .form-section + .form-section { margin-top: 0; padding-top: 0; border-top: 0; }
+/* Step heading: small "STEP 2 OF 6" line, then the title (the stepper already shows the number) */
+.page-register .register-form.is-wizard .section-no { display: none; }
+.page-register .register-form.is-wizard .form-section legend { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin: 0 0 4px; }
+.page-register .register-form.is-wizard .form-section legend::before { content: attr(data-eyebrow); color: #3FE3F5; font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.page-register .register-form.is-wizard .legend-text { padding-bottom: 0; font-size: clamp(1.2rem, 1.45vw, 1.45rem); }
+.page-register .register-form.is-wizard .legend-text::after { display: none; }
+.page-register .step-intro { display: none; }
+.page-register .register-form.is-wizard .step-intro,
+.page-register .register-form.is-wizard .section-help { display: block; margin: 0 0 18px; padding-bottom: 16px; border-bottom: 1px solid rgba(140, 190, 235, .14); color: #A9BFD6; font-size: .88rem; line-height: 1.5; }
+.page-register .register-form.is-wizard .reg-grid { gap: 16px 20px; }
+.page-register .register-form.is-wizard .age-note { margin-top: 5px; }
+/* Name Extension: the "Other" box sits beside the dropdown, inside the same cell */
+.page-register .ext-pair { display: flex; gap: 10px; }
+.page-register .ext-pair > select { flex: 1 1 0; min-width: 0; }
+.page-register .ext-other { flex: 1 1 0; min-width: 0; }
+.page-register .ext-other[hidden] { display: none; }
+/* Back / Next / Create Account row */
+.page-register .form-actions { display: flex; align-items: center; gap: 12px; }
+.page-register .register-form.is-wizard .form-actions { padding-top: 14px; border-top: 1px solid rgba(140, 190, 235, .14); }
+.page-register .form-actions > [hidden] { display: none !important; }
+.page-register .form-actions .btn-register { flex: 1 1 auto; }
+.page-register .form-actions .btn-register, .page-register .form-actions .btn-step-back { box-sizing: border-box; height: 48px; min-height: 48px; padding-top: 0; padding-bottom: 0; }
+.page-register .btn-step-back {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 22px; border-radius: 12px;
+  border: 1px solid rgba(120, 190, 255, .38); background: rgba(30, 52, 88, .62);
+  color: #E3EFFA; font-family: inherit; font-size: clamp(.95rem, 1vw, 1.05rem); font-weight: 700; cursor: pointer;
+  transition: border-color .16s ease, background-color .16s ease;
+}
+.page-register .btn-step-back:hover { border-color: #45E3F6; background: rgba(40, 70, 112, .7); }
+.page-register .btn-step-back:focus-visible { outline: 3px solid rgba(70, 230, 255, .55); outline-offset: 3px; }
+.page-register .btn-step-back svg { width: 18px; height: 18px; }
+@media (max-width: 639px) {
+  .page-register .reg-stepper { padding: 16px 12px 2px; }
+  .page-register .step-label { display: none; }
+  .page-register .btn-step-back { padding: 0 16px; }
+}
+
 /* Footer copyright sits just below the first screen */
 @media (min-width: 1000px) {
   .page-register main.page { min-height: 100vh; }
