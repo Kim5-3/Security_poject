@@ -107,7 +107,6 @@ Every validation rule, core and system, with its exact message.
 | Idle timeout | No message after the fact: the 1-minute warning below is the notice, then the browser is sent to Log-in. |
 | Idle warning (1 minute before) | Are you still there? For your security you will be logged out in N seconds. |
 | Log-in after a failure (not locked) | N attempts left before a 15/30/60-second lock. |
-| Log-in, failures from this network | Network limit: N of 10 attempts left before a 10-minute block. |
 | Log-in while the account is locked | Log-in temporarily locked. Too many failed attempts (N in a row). Try again in m:ss. |
 | Log-in while the IP is blocked | Your network is temporarily blocked. Too many failed attempts from your network (10 in 10 minutes). Try again in m:ss. |
 | Countdown finished | You can try again now. N attempts left before a N-second lock. |
