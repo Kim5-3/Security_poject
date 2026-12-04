@@ -32,11 +32,11 @@ Appendix C: one entry per week. Commit counts come from Git. Weeks 1 and 2 are i
 ## Week 4
 
 - **Week / dates:** Week 4, 30 November – 6 December 2026
-- **What I built this week:** I corrected the documents (database DELETE rights, the My Profile page name, data minimisation). I kept the printable submission PDF out of the public repository because it lists the test accounts' email addresses. I checked the system against the handout again: the lockout counter now counts only registered usernames, the log-in page shows "attempts left" for the typed name only, and I updated the idle-timeout countdown and the registration and log-in page scripts. The end-to-end suite grew from 115 to 124 passing checks.
+- **What I built this week:** I corrected the documents (database DELETE rights, the My Profile page name, data minimisation). I kept the printable submission PDF out of the public repository because it lists the test accounts' email addresses. I checked the system against the handout again: the lockout counter now counts only registered usernames, the log-in page shows "attempts left" for the typed name only, I turned registration into a step-by-step form with Back and Next, and set the idle timeout to 15 minutes with a one-minute countdown warning. The end-to-end suite grew from 115 to 124 passing checks.
 - **Where I got stuck:** I had to decide what to do when someone types a username that does not exist. Counting it locked "accounts" that were not real, but not counting it can hint that a name is not registered. I also nearly published my own test-account emails, because the repository is public.
 - **How I solved it:** Unknown usernames still get the same message, "Invalid username or password.", and are still logged and counted toward the IP limit, so guessing many names is blocked. I wrote this trade-off down in the design decisions and the threat model, and added tests for it. I listed the PDF in `.gitignore`.
 - **What I learned about security:** Security choices are often trade-offs, so I have to write down why I chose one side. A public repository counts as publishing, so even test data can be personal information under RA 10173.
-- **Commits this week (count):** 2 (more to come as the audit changes are committed)
+- **Commits this week (count):** 13
 
 ## Working notes
 
