@@ -19,7 +19,7 @@ page_start('Home', ['brand_icon' => '/images/login-brand.svg', 'nav' => 'home', 
       </p>
       <?php if ($user): ?>
         <h1>Welcome back, <?= e($user['first_name']) ?>.</h1>
-        <p class="lead">You are signed in securely. Your session ends automatically after <?= IDLE_TIMEOUT_SECONDS ?> seconds of inactivity.</p>
+        <p class="lead">You are signed in securely. Your session ends automatically after <?= IDLE_TIMEOUT_MINUTES ?> minutes of inactivity.</p>
         <div class="hero-actions">
           <?php if ($user['role'] === 'admin'): ?>
             <a class="btn btn-glow btn-lg" href="/admin">

@@ -82,9 +82,9 @@ function current_user(bool $touch = true): ?array
     }
     // Server-side idle timeout.
     if (time() - (int)($_SESSION['last_activity'] ?? 0) > IDLE_TIMEOUT_SECONDS) {
-        log_event('SESSION_TIMEOUT', null, (string)$_SESSION['uid'], 'Idle for more than ' . IDLE_TIMEOUT_SECONDS . ' seconds');
+        log_event('SESSION_TIMEOUT', null, (string)$_SESSION['uid'], 'Idle for more than ' . IDLE_TIMEOUT_MINUTES . ' minutes');
         end_session();
-        flash('info', 'You were logged out after ' . IDLE_TIMEOUT_SECONDS . ' seconds of inactivity. Please log in again.');
+        flash('info', 'You were logged out after ' . IDLE_TIMEOUT_MINUTES . ' minutes of inactivity. Please log in again.');
         return null;
     }
     $stmt = db()->prepare('SELECT * FROM users WHERE id_number = ?');
