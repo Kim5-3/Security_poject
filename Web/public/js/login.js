@@ -31,6 +31,31 @@
     });
   }
 
+  // ---- Attempts-left notice follows the typed username -------------------
+  // The server lists the names that failed in this browser session and their
+  // counts. The notice shows only while one of those names is typed.
+  var notice = document.getElementById('attempts');
+  if (notice && input) {
+    var names = {};
+    try { names = JSON.parse(notice.dataset.names || '{}'); } catch (e) { names = {}; }
+    var perTier = parseInt(notice.dataset.perTier, 10) || 3;
+    var row = notice.querySelector('.attempts-row');
+    var leftText = document.getElementById('attempts-left');
+    var lockText = document.getElementById('attempts-lock');
+    var pips = notice.querySelectorAll('.attempts-pips i');
+
+    input.addEventListener('input', function () {
+      var info = names[input.value.trim().toLowerCase()];
+      if (info && row) {
+        leftText.textContent = info.left + (info.left === 1 ? ' attempt' : ' attempts') + ' left';
+        lockText.textContent = info.lock;
+        pips.forEach(function (pip, i) { pip.classList.toggle('used', i + 1 <= perTier - info.left); });
+      }
+      notice.classList.toggle('is-last', !!info && info.left === 1);
+      notice.hidden = !info;
+    });
+  }
+
   // ---- Lockout countdown ------------------------------------------------
   var box = document.getElementById('lockout');
   if (!box) return;

@@ -1039,22 +1039,11 @@ body.page-login::after { content: ""; position: fixed; inset: 0; z-index: 0; poi
 .attempts-pips i { width: 22px; height: 7px; border-radius: 99px; background: linear-gradient(90deg, #36E7C4, #22B9F5); box-shadow: 0 0 8px rgba(50,220,220,.55); }
 .attempts-pips i.used { background: rgba(255,255,255,.14); box-shadow: none; }
 
-/* Network (IP) limit: quiet glass row with a 10-segment meter */
-.attempts-ip { display: flex; align-items: center; gap: 10px; color: #B9CCE2; font-size: .8rem; }
-.attempts-ip svg { width: 17px; height: 17px; flex: none; color: #5FD7F5; }
-.attempts-ip p { flex: 1; min-width: 0; }
-.attempts-ip b { color: #EAF6FF; }
-.attempts-ip-meter { display: inline-flex; gap: 3px; flex: none; }
-.attempts-ip-meter i { width: 6px; height: 12px; border-radius: 2px; background: linear-gradient(180deg, #5FE6F5, #2A9BF0); }
-.attempts-ip-meter i.used { background: rgba(160,190,230,.18); }
-.attempts-row + .attempts-ip { margin-top: 9px; padding-top: 9px; border-top: 1px solid rgba(255,210,140,.14); }
-.attempts.is-network-only { padding: 9px 14px; border-color: rgba(120,170,230,.24); background: rgba(24,44,84,.55); box-shadow: inset 0 1px 0 rgba(180,220,255,.06); }
+.attempts[hidden] { display: none; }
 
 .attempts.is-last { border-color: rgba(255,110,100,.5); background: linear-gradient(160deg, rgba(78,20,26,.6), rgba(52,14,20,.55)); color: #FFD3CE; }
 .attempts.is-last b { color: #FFB0A6; }
 .attempts.is-last .attempts-pips i:not(.used) { background: linear-gradient(90deg, #FF8A6E, #FF5A6E); box-shadow: 0 0 8px rgba(255,100,100,.6); }
-.attempts.is-last .attempts-ip-meter i:not(.used) { background: linear-gradient(180deg, #FF9A7E, #FF5A6E); }
-.attempts.is-last .attempts-ip svg { color: #FF9A8E; }
 .page-login .login-card .alert + .attempts { margin-top: 8px; }
 .page-login .lockout.is-over { border-color: rgba(80,220,170,.5); background: rgba(6,52,40,.8); color: #BDF6DD; }
 .page-login .lockout.is-over b { color: #BDF6DD; }

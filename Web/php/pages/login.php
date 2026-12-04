@@ -11,6 +11,8 @@ declare(strict_types=1);
  *   2. Username locked?     -> refuse with the remaining seconds
  *   3. CAPTCHA wrong?       -> refuse (logged as CAPTCHA_FAILED, NOT a login failure)
  *   4. Username / password  -> one message for every mistake: "Invalid username or password."
+ *                              An unregistered username is not counted as an attempt
+ *                              (only toward the IP limit).
  */
 
 if (current_user()) {
@@ -47,9 +49,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $passwordOk = password_verify($password, $user['password_hash'] ?? DUMMY_HASH) && $user !== null;
 
         if (!$passwordOk) {
-            log_event('LOGIN_FAILED', $typedUsername, $user['id_number'] ?? null, 'Wrong username or password');
-            record_failure($typedUsername, $user);
-            $errors['form'] = 'Invalid username or password.';   // identical for every mistake (protection 4)
+            if ($user !== null) {
+                log_event('LOGIN_FAILED', $typedUsername, $user['id_number'], 'Wrong password');
+                record_failure($typedUsername, $user);
+                // Remember which names failed in THIS browser session, so the
+                // attempts notice can follow whichever of them is typed.
+                $names = array_values(array_diff($_SESSION['login_failed_names'] ?? [], [username_key($typedUsername)]));
+                $names[] = username_key($typedUsername);
+                $_SESSION['login_failed_names'] = array_slice($names, -10);
+            } else {
+                // Design decision: an unregistered username is NOT an attempt.
+                // No per-name counter, no lock, no attempts-left notice. It is
+                // still logged as LOGIN_FAILED, so it counts toward the IP limit
+                // and guessing many names from one network still gets blocked.
+                log_event('LOGIN_FAILED', $typedUsername, null, 'Unknown username');
+                check_ip_threshold($ip, $typedUsername);
+            }
+            $errors['form'] = 'Invalid username or password.';   // same message for every mistake
         } elseif (!$user['email_verified_at']) {
             // Correct password but the email was never verified: send a new
             // registration code. (Only someone who knows the password sees this.)
@@ -77,9 +93,14 @@ $state = null;
 if (!empty($_SESSION['last_login_username'])) {
     $state = login_state((string)$_SESSION['last_login_username']);
 }
-$ipState = latest_state_for_ip($ip);   // still shows the lockout after cookies are cleared
-if ((!$state || (int)$state['consecutive_failures'] === 0) && $ipState) {
-    $state = $ipState;
+// After cookies are cleared the session no longer knows the name, so show a
+// lockout that is still RUNNING for this computer. Only then: otherwise the page
+// would show another account's counter (e.g. after cancelling the OTP step).
+if (!$state) {
+    $ipState = latest_state_for_ip($ip);
+    if ($ipState && $ipState['locked_until'] && strtotime((string)$ipState['locked_until']) > time()) {
+        $state = $ipState;
+    }
 }
 $accountLock = $state && $state['locked_until'] ? max(0, strtotime($state['locked_until']) - time()) : 0;
 $ipLock = ip_block_remaining($ip);
@@ -88,19 +109,34 @@ $showForgot = $state && (int)$state['consecutive_failures'] >= FORGOT_LINK_AFTER
 $isLocked = $lockSeconds > 0;
 
 // Attempts left before the next account lock, and how long that lock lasts.
-// Counted per name AS TYPED, so an unknown name shows exactly the same numbers.
+// Counted per registered username; an unknown name never gets a counter.
+$attemptsFor = static function (int $failures): array {
+    $left = 0;
+    do {
+        $left++;
+    } while (lockout_seconds_for($failures + $left) === 0);
+    return [$left, lockout_seconds_for($failures + $left)];
+};
 $failures = $state ? (int)$state['consecutive_failures'] : 0;
-$attemptsLeft = 0;
-do {
-    $attemptsLeft++;
-} while (lockout_seconds_for($failures + $attemptsLeft) === 0);
-$nextLockSeconds = lockout_seconds_for($failures + $attemptsLeft);
+[$attemptsLeft, $nextLockSeconds] = $attemptsFor($failures);
 $attemptsPerTier = 3;   // every 3rd consecutive failure locks (settings.php)
-// Network (IP) limit: 10 failures within 10 minutes across ANY names.
-$ipLeft = $ipLock > 0 ? 0 : max(0, IP_BLOCK_THRESHOLD - ip_recent_failures($ip));
+// Per-name counters for the names that failed in this browser session. The
+// page shows the row only while one of these names is in the Username box.
+$nameAttempts = [];
+foreach ($_SESSION['login_failed_names'] ?? [] as $key) {
+    $st = login_state((string)$key);
+    $n = (int)$st['consecutive_failures'];
+    $lockedNow = $st['locked_until'] && strtotime((string)$st['locked_until']) > time();
+    if ($n > 0 && !$lockedNow) {
+        [$left, $next] = $attemptsFor($n);
+        $nameAttempts[$key] = ['left' => $left, 'lock' => $next];
+    }
+}
 // Full length of the current lock, so the countdown ring drains from full.
 $lockTotal = $ipLock > 0 ? IP_BLOCK_MINUTES * 60 : max($lockSeconds, lockout_seconds_for($failures));
-$showAttempts = !$isLocked && ($failures > 0 || $ipLeft < IP_BLOCK_THRESHOLD);
+// The network (IP) limit is enforced but not counted down on screen: showing
+// how many tries are left would only help someone guessing passwords.
+$showAttempts = !$isLocked && ($failures > 0 || $nameAttempts);
 $fmtTime = static fn(int $sec): string => sprintf('%d:%02d', intdiv($sec, 60), $sec % 60);
 if ($typedUsername === '' && $state && !empty($_SESSION['last_login_username'])) {
     $typedUsername = (string)$_SESSION['last_login_username'];
@@ -211,22 +247,14 @@ page_start('Log in', ['nav' => 'login', 'brand_icon' => '/images/login-brand.svg
           <?php endif; ?>
 
           <?php if ($showAttempts): ?>
-            <div class="attempts<?= ($failures > 0 && $attemptsLeft === 1) || $ipLeft <= 2 ? ' is-last' : '' ?><?= $failures > 0 ? '' : ' is-network-only' ?>" role="status" aria-live="polite">
-              <?php if ($failures > 0): ?>
+            <div class="attempts<?= $failures > 0 && $attemptsLeft === 1 ? ' is-last' : '' ?>" id="attempts" role="status" aria-live="polite"
+                 data-names="<?= e(json_encode((object)$nameAttempts)) ?>" data-per-tier="<?= (int)$attemptsPerTier ?>"<?= $failures > 0 ? '' : ' hidden' ?>>
                 <div class="attempts-row">
                   <span class="attempts-pips" aria-hidden="true">
                     <?php for ($i = 1; $i <= $attemptsPerTier; $i++): ?><i class="<?= $i <= $attemptsPerTier - $attemptsLeft ? 'used' : '' ?>"></i><?php endfor; ?>
                   </span>
-                  <p><b><?= (int)$attemptsLeft ?> <?= $attemptsLeft === 1 ? 'attempt' : 'attempts' ?> left</b> before a <?= (int)$nextLockSeconds ?>-second lock.</p>
+                  <p><b id="attempts-left"><?= (int)$attemptsLeft ?> <?= $attemptsLeft === 1 ? 'attempt' : 'attempts' ?> left</b> before a <span id="attempts-lock"><?= (int)$nextLockSeconds ?></span>-second lock.</p>
                 </div>
-              <?php endif; ?>
-              <?php if ($ipLeft < IP_BLOCK_THRESHOLD): ?>
-                <div class="attempts-ip">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M5.8 12.4a9.2 9.2 0 0 1 12.4 0M9.1 15.8a4.4 4.4 0 0 1 5.8 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>
-                  <p>Network limit: <b><?= (int)$ipLeft ?> of <?= IP_BLOCK_THRESHOLD ?></b> attempts left before a <?= IP_BLOCK_MINUTES ?>-minute block.</p>
-                  <span class="attempts-ip-meter" aria-hidden="true"><?php for ($i = 1; $i <= IP_BLOCK_THRESHOLD; $i++): ?><i class="<?= $i <= IP_BLOCK_THRESHOLD - $ipLeft ? 'used' : '' ?>"></i><?php endfor; ?></span>
-                </div>
-              <?php endif; ?>
             </div>
           <?php endif; ?>
 

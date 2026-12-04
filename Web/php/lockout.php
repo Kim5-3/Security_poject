@@ -7,9 +7,9 @@ declare(strict_types=1);
  * reloading, clearing cookies or re-enabling the button changes nothing.
  *
  * ACCOUNT LOCKOUT
- *   Counted per username AS TYPED (lower-cased). Unknown usernames are
- *   locked exactly like real ones, so lockout behaviour never reveals
- *   whether an account exists.
+ *   Counted per registered username (lower-cased). On the log-in page an
+ *   unknown username is NOT an attempt: it gets no counter and no lock,
+ *   and only counts toward the IP limit below (design decision).
  *     3 consecutive failures -> locked 15 s  (tier 1, alert email)
  *     6 consecutive failures -> locked 30 s  (tier 2, alert email)
  *     9 consecutive failures -> locked 60 s  (tier 3, alert email)
