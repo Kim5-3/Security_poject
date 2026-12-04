@@ -4,7 +4,7 @@
 
 | Suite | What it covers | Result |
 |---|---|---|
-| `Web/scripts/run_e2e.php` | Pages, CSRF, registration, OTP, log-in, header rules, authorization, SQL injection, XSS, security headers, dashboard and its JSON endpoint, recovery and Change Password, lockout, IP blocking, audit trail | **115 passed, 0 failed** |
+| `Web/scripts/run_e2e.php` | Pages, CSRF, registration, OTP, log-in, header rules, authorization, SQL injection, XSS, security headers, dashboard and its JSON endpoint, recovery and Change Password, lockout (unknown usernames not counted), IP blocking, audit trail | **124 passed, 0 failed** |
 | `Web/scripts/run_requirements_e2e.php` | Every value from the teacher's updated announcement, tested to the second, the fixes from the 29 November compliance audit, the two new system fields (SF1-SF8) and monitoring pattern 4, off-hours log-in (M4, M4b) | **57 passed, 0 failed** |
 | `Web/scripts/run_listings_e2e.php` | Boarding house listings: the three role dashboards, role restrictions, submit / reject / resubmit / approve, edits of live listings, other owners, malicious uploads, CSRF, search and filters, SQL injection, XSS, admin pages, delete, logout | **106 passed, 0 failed** |
 | `php -l` on every PHP file in `php/`, `public/` and `scripts/` | Syntax | No errors |
