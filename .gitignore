@@ -42,3 +42,6 @@ Backend/.pytest_*/
 # Printable submission: contains test-account emails, keep it local (repo is public)
 /docs/FINAL_SUBMISSION.pdf
 /docs/FINAL_SUBMISSION.docx
+/docs/DEMO_DAY_GUIDE.pdf
+# Word lock files
+~$*
