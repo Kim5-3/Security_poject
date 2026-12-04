@@ -35,7 +35,7 @@ function page_start(string $title, array $opts = []): void
 
     // Authenticated pages carry the idle-timeout values for js/idle-timeout.js.
     $idleAttrs = $user
-        ? ' data-idle-seconds="' . (IDLE_TIMEOUT_MINUTES * 60) . '" data-idle-warning="' . IDLE_WARNING_SECONDS . '" data-csrf="' . e(csrf_token()) . '"'
+        ? ' data-idle-seconds="' . IDLE_TIMEOUT_SECONDS . '" data-idle-warning="' . IDLE_WARNING_SECONDS . '" data-csrf="' . e(csrf_token()) . '"'
         : '';
     ?>
 <!doctype html>
@@ -131,7 +131,7 @@ function page_end(): void
   <div class="idle-dialog" role="alertdialog" aria-modal="true" aria-labelledby="idle-title" aria-describedby="idle-text">
     <div class="idle-icon" aria-hidden="true">⏱</div>
     <h2 id="idle-title">Are you still there?</h2>
-    <p id="idle-text">For your security you will be logged out in <b id="idle-count">60</b> seconds.</p>
+    <p id="idle-text">For your security you will be logged out in <b id="idle-count"><?= IDLE_WARNING_SECONDS ?></b> seconds due to inactivity.</p>
     <button type="button" class="btn btn-primary" id="idle-stay">Stay logged in</button>
   </div>
 </div>

@@ -33,8 +33,8 @@ const OTP_RESEND_COOLDOWN = 60;              // seconds between "Resend OTP"
 const OTP_MAX_RESENDS = 3;                   // resends allowed ...
 const OTP_RESEND_WINDOW_MINUTES = 15;        // ... per 15 minutes
 
-const IDLE_TIMEOUT_MINUTES = 15;
-const IDLE_WARNING_SECONDS = 60;             // warn one minute before the idle logout
+const IDLE_TIMEOUT_SECONDS = 15;             // log out after 15 seconds without activity
+const IDLE_WARNING_SECONDS = 5;              // show the countdown warning for the last 5 seconds
 
 const IP_BLOCK_THRESHOLD = 10;               // failures from one IP, across ANY accounts ...
 const IP_BLOCK_WINDOW_MINUTES = 10;          // ... within 10 minutes ...

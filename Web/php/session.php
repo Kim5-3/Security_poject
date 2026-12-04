@@ -8,7 +8,7 @@ declare(strict_types=1);
  *    on cross-site requests), Secure when served over HTTPS.
  *  - Strict mode: PHP refuses session IDs it did not create (stops fixation).
  *  - The session ID is regenerated right after the OTP succeeds.
- *  - Idle timeout (15 min) is enforced HERE on the server. The browser's
+ *  - Idle timeout (IDLE_TIMEOUT_SECONDS) is enforced HERE on the server. The browser's
  *    warning pop-up is only a convenience.
  *  - Log-out destroys the session and deletes the cookie.
  */
@@ -35,7 +35,7 @@ function start_secure_session(): void
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     ini_set('session.use_trans_sid', '0');
-    ini_set('session.gc_maxlifetime', (string)(IDLE_TIMEOUT_MINUTES * 60 + 300));
+    ini_set('session.gc_maxlifetime', (string)(IDLE_TIMEOUT_SECONDS + 300));
     session_name('BMS_SESSION');
     session_set_cookie_params([
         'lifetime' => 0,          // cookie disappears when the browser closes
@@ -81,9 +81,10 @@ function current_user(bool $touch = true): ?array
         return null;
     }
     // Server-side idle timeout.
-    if (time() - (int)($_SESSION['last_activity'] ?? 0) > IDLE_TIMEOUT_MINUTES * 60) {
-        log_event('SESSION_TIMEOUT', null, (string)$_SESSION['uid'], 'Idle for more than ' . IDLE_TIMEOUT_MINUTES . ' minutes');
+    if (time() - (int)($_SESSION['last_activity'] ?? 0) > IDLE_TIMEOUT_SECONDS) {
+        log_event('SESSION_TIMEOUT', null, (string)$_SESSION['uid'], 'Idle for more than ' . IDLE_TIMEOUT_SECONDS . ' seconds');
         end_session();
+        flash('info', 'You were logged out after ' . IDLE_TIMEOUT_SECONDS . ' seconds of inactivity. Please log in again.');
         return null;
     }
     $stmt = db()->prepare('SELECT * FROM users WHERE id_number = ?');

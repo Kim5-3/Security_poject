@@ -1,12 +1,13 @@
 /*
- * idle-timeout.js - warns one minute before the 15-minute idle logout.
- * The REAL timeout is on the server (php/session.php): after 15 minutes
+ * idle-timeout.js - shows a countdown warning before the idle logout
+ * (IDLE_TIMEOUT_SECONDS / IDLE_WARNING_SECONDS in php/settings.php).
+ * The REAL timeout is on the server (php/session.php): after that time
  * without a request the session is destroyed no matter what this script
  * does. This script:
- *   - counts down and shows the warning one minute before,
+ *   - counts down and shows the warning before the limit,
  *   - treats real user activity on the page (typing, clicking, scrolling,
  *     touching) as activity: it tells the SERVER with a keep-alive request,
- *     at most once a minute, so the server-side timer is reset too,
+ *     throttled to a fraction of the limit, so the server timer resets too,
  *   - moves the user to the log-in page when the time is up.
  * Only the server decides; if the session already expired, the keep-alive
  * gets 401 and the page goes to log-in.
@@ -18,7 +19,9 @@
   var warnAt = parseInt(body.dataset.idleWarning, 10);
   if (!total || !warnAt) return;
 
-  var PING_EVERY_MS = 60 * 1000;          // at most one keep-alive per minute
+  // At most one keep-alive per minute, or more often for a short limit, so
+  // real activity always reaches the server before the session expires.
+  var PING_EVERY_MS = Math.min(60, Math.max(1, Math.floor(total / 5))) * 1000;
   var modal = document.getElementById('idle-modal');
   var countEl = document.getElementById('idle-count');
   var stay = document.getElementById('idle-stay');
@@ -46,7 +49,7 @@
   }
 
   // Real activity resets the timer - but only while the warning is not up
-  // (then the user must answer it) and not more than once a minute.
+  // (then the user must answer it), throttled to PING_EVERY_MS.
   function onActivity() {
     if (shown) return;
     if (Date.now() - lastPing >= PING_EVERY_MS) keepAlive();
